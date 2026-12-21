@@ -1,4 +1,4 @@
-"""Tests of the synthetic dataset layout and its legacy name map (dl_lidar_lai.data.layout)."""
+"""Tests of the synthetic dataset layout and its legacy name map (ml_lidar_lai.data.layout)."""
 from __future__ import annotations
 
 import json
@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from dl_lidar_lai.data import layout as L
-from dl_lidar_lai.splits.stand_split import load_splits
+from ml_lidar_lai.data import layout as L
+from ml_lidar_lai.splits.stand_split import load_splits
 
 S = "stand_4trees_deciduous_dist4m_height10m_dens000_foliage020"
 P_SSD, P_OLD = L.LEGACY_DATA_PREFIXES   # the data roots the archived records name

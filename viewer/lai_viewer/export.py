@@ -160,7 +160,7 @@ def _readme(title: str, items: list[dict], max_points: int | None) -> str:
     return f"""{title} — static export
 {'=' * (len(title) + 16)}
 Written {time.strftime('%Y-%m-%d %H:%M')} by `python -m lai_viewer export` (viewer/ of the
-dl_lidar_lai project).
+ml_lidar_lai project).
 
 Contents
   index.html, js/, css/   the viewer (plain ES modules, no build step)

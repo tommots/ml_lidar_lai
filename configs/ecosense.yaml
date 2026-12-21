@@ -2,17 +2,17 @@
 # Real-world transferability validation against the Ecosense litter-trap site
 # (Ettenheim, University of Freiburg). End-to-end driver:
 #
-#   dl-lidar-lai-ecosense-make-samples --config configs/ecosense.yaml
-#   dl-lidar-lai-ecosense-cut-ground   --config configs/ecosense.yaml
-#   dl-lidar-lai-ecosense-plot-cubes   --config configs/ecosense.yaml
-#   dl-lidar-lai-ecosense-evaluate     --config configs/ecosense.yaml \
+#   ml-lidar-lai-ecosense-make-samples --config configs/ecosense.yaml
+#   ml-lidar-lai-ecosense-cut-ground   --config configs/ecosense.yaml
+#   ml-lidar-lai-ecosense-plot-cubes   --config configs/ecosense.yaml
+#   ml-lidar-lai-ecosense-evaluate     --config configs/ecosense.yaml \
 #       --checkpoint runs/<exp_name>/best.pt
 #
 # The evaluate stage also scores non-deep reference baselines on the same
 # in-situ ground truth, for comparison against state-of-the-art methods:
-#   dl-lidar-lai-ecosense-evaluate --config configs/ecosense.yaml \
+#   ml-lidar-lai-ecosense-evaluate --config configs/ecosense.yaml \
 #       --baseline beer_lambert   # label-free physics, on the uncut samples
-#   dl-lidar-lai-ecosense-evaluate --config configs/ecosense.yaml \
+#   ml-lidar-lai-ecosense-evaluate --config configs/ecosense.yaml \
 #       --baseline random_forest --baselines-config configs/baselines.yaml
 # =============================================================================
 
@@ -620,7 +620,7 @@ baselines:
 # Indices are interpreted relative to `CUDA_VISIBLE_DEVICES`. To pin a
 # specific physical GPU regardless of who else is using the machine,
 # launch with e.g.:
-#   CUDA_VISIBLE_DEVICES=1 dl-lidar-lai-ecosense-evaluate ...
+#   CUDA_VISIBLE_DEVICES=1 ml-lidar-lai-ecosense-evaluate ...
 # and keep `devices: [0]` below.
 # ---------------------------------------------------------------------------
 hardware:

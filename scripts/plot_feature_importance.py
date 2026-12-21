@@ -10,7 +10,7 @@ percentiles.
 Inputs
 ------
     runs/<experiment>/random_forest/fit_summary.json
-        written by dl-lidar-lai-baselines (src/dl_lidar_lai/cli/baselines.py) at fit time; contains
+        written by ml-lidar-lai-baselines (src/ml_lidar_lai/cli/baselines.py) at fit time; contains
         ``feature_importance_total`` and ``feature_importance_profile``
         (sklearn impurity-based / MDI importances, each summing to 1.0)
 

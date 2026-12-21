@@ -15,10 +15,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from dl_lidar_lai.data.build import PublishExists
-from dl_lidar_lai.preprocessing import zshift as zs
-from dl_lidar_lai.preprocessing.rotate import rotate_directory
-from dl_lidar_lai.preprocessing.thinning import thin_directory
+from ml_lidar_lai.data.build import PublishExists
+from ml_lidar_lai.preprocessing import zshift as zs
+from ml_lidar_lai.preprocessing.rotate import rotate_directory
+from ml_lidar_lai.preprocessing.thinning import thin_directory
 
 REPO = Path(__file__).resolve().parents[1]
 N_Z, DZ, MAX_H = 25, 2, 50
@@ -241,10 +241,10 @@ def test_shift_directory_cli_path(tmp_path: Path):
 
 
 def test_augment_zshift_cli_fallbacks_are_valid_and_match_the_config():
-    """dl-lidar-lai-augment-zshift falls back to configs/augment.yaml's values (even
+    """ml-lidar-lai-augment-zshift falls back to configs/augment.yaml's values (even
     shifts, so every stand passes the whole-bin check)."""
     import yaml
-    from dl_lidar_lai.cli import augment_zshift as cli
+    from ml_lidar_lai.cli import augment_zshift as cli
 
     for d in cli.DEFAULT_DELTA_Z_LIST:
         zs.validate_delta_z(d, DZ)

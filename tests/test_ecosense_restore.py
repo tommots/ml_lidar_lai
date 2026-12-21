@@ -1,4 +1,4 @@
-"""Tests of ``dl-lidar-lai-ecosense-restore`` (``validation.ecosense_restore``): the ECOSENSE sample files that a
+"""Tests of ``ml-lidar-lai-ecosense-restore`` (``validation.ecosense_restore``): the ECOSENSE sample files that a
 folder's files.sha256 lists and the folder lacks are regenerated from the cubes, each published only with its listed
 sha256.
 
@@ -20,9 +20,9 @@ import yaml
 
 laspy = pytest.importorskip("laspy")
 
-from dl_lidar_lai.data import build as B  # noqa: E402
-from dl_lidar_lai.data import content as C  # noqa: E402
-from dl_lidar_lai.validation import ecosense_restore as R  # noqa: E402
+from ml_lidar_lai.data import build as B  # noqa: E402
+from ml_lidar_lai.data import content as C  # noqa: E402
+from ml_lidar_lai.validation import ecosense_restore as R  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 LTS = {"LT11": (400000.0, 5350000.0), "LT12": (400100.0, 5350000.0)}
@@ -65,7 +65,7 @@ def _config(root: Path, cubes_root: Path, template: str = "{lt}_cube.las") -> Pa
 def _cli(module: str, *args: str) -> int:
     import importlib
 
-    mod = importlib.import_module(f"dl_lidar_lai.cli.{module}")
+    mod = importlib.import_module(f"ml_lidar_lai.cli.{module}")
     old = sys.argv
     sys.argv = [module, *args]
     try:
@@ -75,7 +75,7 @@ def _cli(module: str, *args: str) -> int:
 
 
 def _load(cfg_path: Path) -> dict:
-    from dl_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.utils.config import load_config
 
     return load_config(cfg_path)
 

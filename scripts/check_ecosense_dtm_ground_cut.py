@@ -34,10 +34,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dl_lidar_lai.cli.ecosense_cut_ground import build_cutter
-from dl_lidar_lai.utils.config import load_config
-from dl_lidar_lai.validation.ecosense import samples_subdir_from_cfg
-from dl_lidar_lai.validation.ground_cut import DtmGroundCut
+from ml_lidar_lai.cli.ecosense_cut_ground import build_cutter
+from ml_lidar_lai.utils.config import load_config
+from ml_lidar_lai.validation.ecosense import samples_subdir_from_cfg
+from ml_lidar_lai.validation.ground_cut import DtmGroundCut
 
 DEFAULT_PROFILE_CUBES = ["LT14_2024-10-25", "LT11_2024-10-25"]
 

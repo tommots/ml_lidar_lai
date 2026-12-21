@@ -445,8 +445,8 @@ def cmd_references(outdir: Path) -> None:
 # --------------------------------------------------------------------------- #
 def cmd_evergreen(outdir: Path) -> None:
     import laspy
-    from dl_lidar_lai.utils.config import load_config
-    from dl_lidar_lai.validation.ecosense import cube_path
+    from ml_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.validation.ecosense import cube_path
     eco_cfg = load_config(str(ECO_CFG))
     tg = pd.read_csv(GROUPS / "reference" / "trap_groups.csv").set_index("lt")
     idx = pd.read_csv(SAMPLES / "cubes_index.csv", usecols=["lt", "lt_easting", "lt_northing"], dtype={"lt": str}).drop_duplicates().set_index("lt")

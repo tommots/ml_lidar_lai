@@ -104,8 +104,8 @@ C_ECO, C_SYN = "#2a78d6", "#3a3a3a"    # ECOSENSE, all dates / synthetic
 
 # ── ECOSENSE ────────────────────────────────────────────────────────────────
 def eco_sample_files() -> list[str]:
-    from dl_lidar_lai.utils.config import load_config
-    from dl_lidar_lai.validation.ecosense import samples_subdir_from_cfg, select_buffer_samples, spec_from_cfg
+    from ml_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.validation.ecosense import samples_subdir_from_cfg, select_buffer_samples, spec_from_cfg
     cfg = load_config(str(ECO_CFG))
     root = REPO / "data/validation/ecosense" / samples_subdir_from_cfg(cfg) / "samples"
     files = sorted(str(p) for p in root.glob("*.npz"))

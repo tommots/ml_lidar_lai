@@ -2,7 +2,7 @@
 # Where to read packed-sample NPZ files from (same as training): the lists of
 # `dataset: {version, subset}` (configs/data.yaml), data/<v>/subsets/<s>/splits.json.
 # A fit writes runs/<experiment.name>/random_forest/ (model.joblib + its
-# config_resolved.yaml); `dl-lidar-lai-baselines --score-only --out-dir DIR`
+# config_resolved.yaml); `ml-lidar-lai-baselines --score-only --out-dir DIR`
 # re-scores a fitted model without a refit.
 data_config:    configs/data.yaml
 samples_config: configs/samples.yaml
@@ -38,7 +38,7 @@ baselines:
     max_depth:       null           # null = grow until pure
     min_samples_leaf: 2
     n_jobs:          -1             # -1 = use all cores (capped by --cpu-limit)
-    # LAI cap (src/dl_lidar_lai/models/column_cap.py), applied after prediction:
+    # LAI cap (src/ml_lidar_lai/models/column_cap.py), applied after prediction:
     # the profile forest's output is zeroed above the highest 2 m bin with
     # >= min_returns returns among all the sample's points inside the 2 x 2 m
     # prediction footprint; the total stays the total forest's prediction and is

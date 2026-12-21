@@ -3,11 +3,11 @@
 A dataset is named ``<version>/<subset>``, e.g. ``v2/foliage_max75``: the subset folder
 data/<version>/subsets/<subset>/ (splits.json, samples_index.parquet, subset.json, ...) over the version's shared
 base (data/<version>/samples/, voxels_1m/, filtered_pc/, checks/, ...). The eight alias names of
-dl_lidar_lai.data.layout.LEGACY_ROOTS (``v2_foliage_max75``, ``new_all_stands``, ...) are accepted for the subsets
+ml_lidar_lai.data.layout.LEGACY_ROOTS (``v2_foliage_max75``, ``new_all_stands``, ...) are accepted for the subsets
 they name, so that commands such as ``--dataset v2_foliage_max75`` work; an alias reads
 data/<version>/subsets/<subset>/. Run prefixes (runs/v2_foliage_max75_zshift_exp21*) name runs, not datasets.
 
-Every path comes from dl_lidar_lai.data.layout.DatasetRef. The data root is $DL_LIDAR_LAI_DATA_ROOT if set, else
+Every path comes from ml_lidar_lai.data.layout.DatasetRef. The data root is $ML_LIDAR_LAI_DATA_ROOT if set, else
 data/ of the repo this scripts/ folder belongs to (REPO/data, so a copy of the repository reads its own data/).
 
     dataset(name)        DatasetRef of '<version>/<subset>' or of an alias name
@@ -37,7 +37,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dl_lidar_lai.data import layout as L
+from ml_lidar_lai.data import layout as L
 
 REPO = Path(__file__).resolve().parents[1]
 STANDS_INDEX = "stands_index.parquet"
@@ -45,7 +45,7 @@ _LEGACY_NAME = {vs: n for n, vs in L.LEGACY_ROOTS.items()}
 
 
 def data_root() -> Path:
-    """$DL_LIDAR_LAI_DATA_ROOT if set, else REPO/data."""
+    """$ML_LIDAR_LAI_DATA_ROOT if set, else REPO/data."""
     v = os.environ.get(L.DATA_ROOT_ENV)
     return Path(v) if v else REPO / "data"
 

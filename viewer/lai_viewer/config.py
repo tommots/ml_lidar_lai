@@ -5,9 +5,9 @@ The viewer lives in ``<repo>/viewer/`` and reads the project's
 (default ``<viewer>/cache/``; override with ``LAI_VIEWER_CACHE`` or ``--cache``).
 
 The synthetic stands are read through the project's dataset resolver
-(``dl_lidar_lai.data.layout.DatasetRef``: ``data/<version>/`` base folders and
+(``ml_lidar_lai.data.layout.DatasetRef``: ``data/<version>/`` base folders and
 ``data/<version>/subsets/<subset>/``) under ``SYNTHETIC_DATA``: the repository's ``data/``, or
-``$DL_LIDAR_LAI_DATA_ROOT`` when set (the resolver's override, e.g. a scratch root). The
+``$ML_LIDAR_LAI_DATA_ROOT`` when set (the resolver's override, e.g. a scratch root). The
 ECOSENSE data stay under ``DATA`` (``data/validation/``).
 """
 from __future__ import annotations
@@ -16,20 +16,20 @@ import os
 import sys
 from pathlib import Path
 
-from dl_lidar_lai.data.layout import DATA_ROOT_ENV
+from ml_lidar_lai.data.layout import DATA_ROOT_ENV
 
 
 def _repo_root(start: Path) -> Path:
     """The project root: the nearest folder above ``start`` with the project's pyproject.toml."""
     for p in start.parents:
-        if (p / "pyproject.toml").is_file() and (p / "src" / "dl_lidar_lai").is_dir():
+        if (p / "pyproject.toml").is_file() and (p / "src" / "ml_lidar_lai").is_dir():
             return p
     return start.parent
 
 
 PKG_DIR = Path(__file__).resolve().parent             # .../viewer/lai_viewer
 VIEWER_DIR = PKG_DIR.parent                            # .../viewer
-REPO = _repo_root(VIEWER_DIR)                          # .../dl_lidar_lai
+REPO = _repo_root(VIEWER_DIR)                          # .../ml_lidar_lai
 DATA = REPO / "data"
 SYNTHETIC_DATA = Path(os.environ.get(DATA_ROOT_ENV) or DATA)    # root of data/<version>/ (synthetic)
 RUNS = REPO / "runs"

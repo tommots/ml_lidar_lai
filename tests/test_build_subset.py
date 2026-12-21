@@ -1,4 +1,4 @@
-"""End-to-end tests of the subset builder (``dl-lidar-lai-subset``), the z-shift script and the guards of the
+"""End-to-end tests of the subset builder (``ml-lidar-lai-subset``), the z-shift script and the guards of the
 writing stage CLIs.
 
 A tiny version ``vt`` (5 stands, 2 footprints each, real thinned and rotated copies) is made in ``tmp_path`` with a
@@ -19,13 +19,13 @@ import pandas as pd
 import pytest
 import yaml
 
-from dl_lidar_lai.cli import subset as SUB
-from dl_lidar_lai.data import build as B
-from dl_lidar_lai.data import layout as L
-from dl_lidar_lai.data import specs as S
-from dl_lidar_lai.preprocessing import zshift as zs
-from dl_lidar_lai.preprocessing.rotate import rotate_directory
-from dl_lidar_lai.preprocessing.thinning import thin_directory
+from ml_lidar_lai.cli import subset as SUB
+from ml_lidar_lai.data import build as B
+from ml_lidar_lai.data import layout as L
+from ml_lidar_lai.data import specs as S
+from ml_lidar_lai.preprocessing import zshift as zs
+from ml_lidar_lai.preprocessing.rotate import rotate_directory
+from ml_lidar_lai.preprocessing.thinning import thin_directory
 
 N_Z, DZ, MAX_H = 25, 2, 50
 STANDS = {  # stand -> (nominal height, foliage, n_conifers, canopy top bin)
@@ -357,7 +357,7 @@ def test_build_without_version_json_names_version_init_only_for_a_draft_version(
     vs = yaml.safe_load(vp.read_text())
     vs["lifecycle"] = "draft"
     vp.write_bytes(B.dump_spec_like(vp, vs))
-    with pytest.raises(B.BuildError, match="is a draft: initialise the version first with dl-lidar-lai-subset "
+    with pytest.raises(B.BuildError, match="is a draft: initialise the version first with ml-lidar-lai-subset "
                                            "version-init --version vt"):
         SUB.build_subset(ref, v["specs"])
     assert not ref.subset_dir.exists()
@@ -366,7 +366,7 @@ def test_build_without_version_json_names_version_init_only_for_a_draft_version(
 def _stage(module: str, argv: list[str], monkeypatch) -> int:
     import importlib
 
-    mod = importlib.import_module(f"dl_lidar_lai.cli.{module}")
+    mod = importlib.import_module(f"ml_lidar_lai.cli.{module}")
     monkeypatch.setattr(sys, "argv", [module, *argv])
     return mod.main()
 
@@ -456,7 +456,7 @@ def test_script_plan_then_compute(version, tmp_path: Path):
 
 
 def test_build_pack_delegates_to_pack_zarr(version, tmp_path: Path):
-    """--pack after build: dl-lidar-lai-pack-zarr packs the subset's stores in place (store_info.json
+    """--pack after build: ml-lidar-lai-pack-zarr packs the subset's stores in place (store_info.json
     against the lists, version records updated) and, after --out, into OUT/zarr."""
     v = version
     draft_base(v)

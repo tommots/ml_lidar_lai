@@ -30,7 +30,7 @@ models, whose concatenated feature enters the same module (fig_arch_fusion).
 Inputs
 ------
     runs/<dataset>_<exp>{,a,c,d,e,f,g}*/config_resolved.yaml
-    src/dl_lidar_lai/models/heads.py     VerticalAttentionHead (ffn_mult default)
+    src/ml_lidar_lai/models/heads.py     VerticalAttentionHead (ffn_mult default)
 
 Outputs
 -------

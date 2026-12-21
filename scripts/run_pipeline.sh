@@ -22,7 +22,7 @@
 #                         validation result is reused
 #   make-samples          per-stand resume via _records.jsonl + per-NPZ skip
 #   augment-{thin,rotate} per-NPZ skip
-#   subset                dl-lidar-lai-subset: a draft subset (a new spec) is built
+#   subset                ml-lidar-lai-subset: a draft subset (a new spec) is built
 #                         (its lists from the rule and the pinned split assignment,
 #                         z-shift copies for a z-shift subset, the index, and with
 #                         --pack its zarr stores); a built or frozen subset is verified
@@ -60,7 +60,6 @@ if [[ -n "${FORCE_REBUILD:-}" && "${FORCE_REBUILD}" != 0 ]]; then
   exit 2
 fi
 DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/ml_lidar_lai/bin/python}"  # the conda env ml_lidar_lai
-[[ -x "$DEFAULT_PY" ]] || DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/dl_lidar_lai/bin/python}"  # or one named dl_lidar_lai
 if [[ -z "${PY:-}" ]]; then
   if [[ -n "$DEFAULT_PY" && -x "$DEFAULT_PY" ]]; then PY="$DEFAULT_PY"; else PY="$(command -v python)"; fi
 fi
@@ -68,7 +67,7 @@ fi
 # The dataset and the run of the training config (read only): "<version> <subset> <run dir>"
 CFG_INFO="$("$PY" - "$CFG_TRN" <<'PYEOF'
 import os, sys
-from dl_lidar_lai.utils.config import load_config
+from ml_lidar_lai.utils.config import load_config
 cfg = load_config(sys.argv[1])
 ds = cfg.get("dataset") or {}
 exp = cfg.get("experiment") or {}
@@ -98,23 +97,23 @@ if [[ -e "$RUN_DIR" ]]; then
 fi
 
 echo "[0/8] check raw data"
-dl-lidar-lai-check-data       --config "$CFG_DATA"
+ml-lidar-lai-check-data       --config "$CFG_DATA"
 
 echo "[1/8] strip near-ground (z_min must be a positive integer)"
-dl-lidar-lai-filter-ground    --config "$CFG_PRE"
+ml-lidar-lai-filter-ground    --config "$CFG_PRE"
 
 echo "[2/8] 1 m base voxelization (run once)"
-dl-lidar-lai-voxelize         --config "$CFG_PRE"
+ml-lidar-lai-voxelize         --config "$CFG_PRE"
 
 echo "[3/8] sample extraction (zeros lower z-bins of GT profile to match z_min)"
-dl-lidar-lai-make-samples     --config "$CFG_SMP"
+ml-lidar-lai-make-samples     --config "$CFG_SMP"
 
 echo "[4/8] (optional) thinning augmentation"
-dl-lidar-lai-augment-thin     --config "$CFG_AUG" || true
+ml-lidar-lai-augment-thin     --config "$CFG_AUG" || true
 echo "[5/8] (optional) rotation augmentation"
-dl-lidar-lai-augment-rotate   --config "$CFG_AUG" || true
+ml-lidar-lai-augment-rotate   --config "$CFG_AUG" || true
 
-LIFECYCLE="$("$PY" -c 'import sys; from dl_lidar_lai.data import specs as S; print(S.load_subset(sys.argv[1], sys.argv[2], resolve=False)["lifecycle"])' \
+LIFECYCLE="$("$PY" -c 'import sys; from ml_lidar_lai.data import specs as S; print(S.load_subset(sys.argv[1], sys.argv[2], resolve=False)["lifecycle"])' \
              "$DATA_VERSION" "$DATA_SUBSET")"
 if [[ "$LIFECYCLE" == draft ]]; then
   echo "[6/8] subset $DATA_VERSION/$DATA_SUBSET: build (lists, index$( [[ "$PACK" == 1 ]] && echo ', zarr stores'))"
@@ -124,22 +123,22 @@ else
   echo "[6/8] subset $DATA_VERSION/$DATA_SUBSET: verify ($LIFECYCLE)"
   SUBSET_ARGS=(verify --version "$DATA_VERSION" --subset "$DATA_SUBSET")
 fi
-"$PY" -m dl_lidar_lai.cli.subset "${SUBSET_ARGS[@]}"
+"$PY" -m ml_lidar_lai.cli.subset "${SUBSET_ARGS[@]}"
 
 echo "[7/8] train (NPROC=$NPROC)"
 if [[ "$NPROC" -gt 1 ]]; then
   CUDA_VISIBLE_DEVICES="$CUDA_DEVICES" \
     torchrun --standalone --nproc_per_node="$NPROC" \
-             -m dl_lidar_lai.cli.train --config "$CFG_TRN" ${OVERWRITE_ARGS[@]+"${OVERWRITE_ARGS[@]}"}
+             -m ml_lidar_lai.cli.train --config "$CFG_TRN" ${OVERWRITE_ARGS[@]+"${OVERWRITE_ARGS[@]}"}
 else
-  dl-lidar-lai-train          --config "$CFG_TRN" ${OVERWRITE_ARGS[@]+"${OVERWRITE_ARGS[@]}"}
+  ml-lidar-lai-train          --config "$CFG_TRN" ${OVERWRITE_ARGS[@]+"${OVERWRITE_ARGS[@]}"}
 fi
 
 echo "[7b]  (optional) score the non-deep baselines for comparison"
-dl-lidar-lai-baselines        --config "$CFG_BASE" ${OVERWRITE_ARGS[@]+"${OVERWRITE_ARGS[@]}"} || true
+ml-lidar-lai-baselines        --config "$CFG_BASE" ${OVERWRITE_ARGS[@]+"${OVERWRITE_ARGS[@]}"} || true
 
 echo "[8/8] evaluate"
-dl-lidar-lai-evaluate         --config "$CFG_TRN" \
+ml-lidar-lai-evaluate         --config "$CFG_TRN" \
                               --checkpoint "$RUN_DIR/best.pt" ${OVERWRITE_ARGS[@]+"${OVERWRITE_ARGS[@]}"}
 
 # ---------------------------------------------------------------------------
@@ -151,16 +150,16 @@ RUN_ECOSENSE="${RUN_ECOSENSE:-0}"
 CFG_ECO="${CFG_ECO:-configs/ecosense.yaml}"
 if [[ "$RUN_ECOSENSE" == "1" ]]; then
   echo "[10/12] ecosense — build samples from LAS cubes"
-  dl-lidar-lai-ecosense-make-samples --config "$CFG_ECO"
+  ml-lidar-lai-ecosense-make-samples --config "$CFG_ECO"
 
   echo "[11/12] ecosense — cut ground from samples"
-  dl-lidar-lai-ecosense-cut-ground   --config "$CFG_ECO"
+  ml-lidar-lai-ecosense-cut-ground   --config "$CFG_ECO"
 
   echo "[11b]  ecosense — plot cubes (verify ground cut)"
-  dl-lidar-lai-ecosense-plot-cubes   --config "$CFG_ECO" || true
+  ml-lidar-lai-ecosense-plot-cubes   --config "$CFG_ECO" || true
 
   echo "[12/12] ecosense — evaluate model on real-world data"
-  dl-lidar-lai-ecosense-evaluate     --config "$CFG_ECO" \
+  ml-lidar-lai-ecosense-evaluate     --config "$CFG_ECO" \
                                      --checkpoint "$RUN_DIR/best.pt"
 fi
 

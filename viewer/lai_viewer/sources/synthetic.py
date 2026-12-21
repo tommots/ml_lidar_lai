@@ -6,7 +6,7 @@ stands of the training set (foliation <= 75 %) and the 11 of the full stand set,
 respectively). A dataset whose splits.json or stands_index.csv cannot be read is skipped with a
 warning, so the others stay listed.
 
-Inputs (read-only), through the dataset resolver (``dl_lidar_lai.data.layout.DatasetRef``) of
+Inputs (read-only), through the dataset resolver (``ml_lidar_lai.data.layout.DatasetRef``) of
 ``registry.DATASETS``: ``<v>/<s>`` = v2/foliage_max75, v2/all_stands; every subset of a version
 shares the version's base folders:
     data/<v>/subsets/<s>/splits.json              test splits -> catalog (one item per stand)
@@ -59,7 +59,7 @@ from pathlib import Path
 
 import numpy as np
 
-from dl_lidar_lai.data.layout import DatasetRef
+from ml_lidar_lai.data.layout import DatasetRef
 
 from .. import fmt, registry
 from ..config import CELL_M, DEFAULT_CACHE, DZ_M, NZ, REPO
@@ -819,7 +819,7 @@ def _provenance(meta: dict, vox: dict, truth: dict, layers: list[dict], fine: di
     return {
         "generator": "lai_viewer.sources.synthetic",
         "repo_commit": _git_commit(),
-        "paths": "relative to the dl_lidar_lai repository",
+        "paths": "relative to the ml_lidar_lai repository",
         "inputs": {
             "points": {"file": _rel(las), "bytes": las.stat().st_size, "point_count": n_points,
                        "note": "the version's copy, shared by every subset that holds the stand"},

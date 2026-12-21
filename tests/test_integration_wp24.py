@@ -36,10 +36,10 @@ import pytest
 
 import yaml
 
-from dl_lidar_lai.cli import subset as SUB
-from dl_lidar_lai.data import build as B
-from dl_lidar_lai.data import layout as L
-from dl_lidar_lai.data import specs as S
+from ml_lidar_lai.cli import subset as SUB
+from ml_lidar_lai.data import build as B
+from ml_lidar_lai.data import layout as L
+from ml_lidar_lai.data import specs as S
 from test_build_subset import ZBLOCK, common, draft_base, run, version  # noqa: F401  (fixture)
 from test_train_eval_helpers import run_cfg, write_cfg
 
@@ -91,7 +91,7 @@ def test_build_pack_passes_allow_env_drift_on_to_pack_zarr(version, monkeypatch)
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     assert run("build", *common(v), "--subset", "base", "--pack", "--allow-env-drift") == 0
-    assert len(seen) == 1 and "dl_lidar_lai.cli.pack_zarr" in seen[0]
+    assert len(seen) == 1 and "ml_lidar_lai.cli.pack_zarr" in seen[0]
     assert "--allow-env-drift" in seen[0]
     # without the flag, pack-zarr keeps its own guard (no --allow-env-drift)
     seen.clear()
@@ -121,11 +121,11 @@ def test_verify_against_a_draft_spec_fails_cleanly(version, tmp_path: Path):
 # the chain across packages
 # --------------------------------------------------------------------------------------------------------------------
 def test_cross_package_chain_on_a_scratch_version(version, tmp_path: Path, monkeypatch):
-    from dl_lidar_lai.cli import baselines as rf_cli
-    from dl_lidar_lai.cli import evaluate as ev_cli
-    from dl_lidar_lai.cli import pack_zarr as pack_cli
-    from dl_lidar_lai.cli import train as train_cli
-    import dl_lidar_lai.utils.manifest as M
+    from ml_lidar_lai.cli import baselines as rf_cli
+    from ml_lidar_lai.cli import evaluate as ev_cli
+    from ml_lidar_lai.cli import pack_zarr as pack_cli
+    from ml_lidar_lai.cli import train as train_cli
+    import ml_lidar_lai.utils.manifest as M
 
     v = version
     monkeypatch.setenv(L.DATA_ROOT_ENV, str(v["root"]))
@@ -217,12 +217,12 @@ def _stat_run(rdir: Path) -> dict:
 
 
 def test_cross_package_chain_after_the_fixes(version, tmp_path: Path, monkeypatch):
-    from dl_lidar_lai.cli import train as train_cli
-    import dl_lidar_lai.utils.manifest as M
+    from ml_lidar_lai.cli import train as train_cli
+    import ml_lidar_lai.utils.manifest as M
 
     v = version
     monkeypatch.setenv(L.DATA_ROOT_ENV, str(v["root"]))
-    monkeypatch.delenv("DL_LIDAR_LAI_SPECS_ROOT", raising=False)       # specs.SPECS_ROOT_ENV
+    monkeypatch.delenv("ML_LIDAR_LAI_SPECS_ROOT", raising=False)       # specs.SPECS_ROOT_ENV
     monkeypatch.setattr(M, "git_info", lambda repo: {"available": False, "repo": str(repo)})
     logs = ["--log-dir", tmp_path / "logs"]
     vref = L.DatasetRef("vt", root=v["root"])
@@ -289,14 +289,14 @@ def test_pack_in_place_refuses_a_legacy_output_root_by_its_own_guard(tmp_path: P
     (check_specs_root under pytest) and build_session's VERSION.json check refuse a legacy output_root too, so here
     the legacy map's target, v2/foliage_max75, is a recorded scratch version with a scratch specs root: only the
     legacy guard can refuse, and the same subset named by dataset: packs."""
-    from dl_lidar_lai.cli import pack_zarr as pack_cli
-    import dl_lidar_lai.utils.manifest as M
+    from ml_lidar_lai.cli import pack_zarr as pack_cli
+    import ml_lidar_lai.utils.manifest as M
     from test_train_eval_helpers import make_recorded_version
 
     data = tmp_path / "data"
     data.mkdir()
     monkeypatch.setenv(L.DATA_ROOT_ENV, str(data))
-    monkeypatch.delenv("DL_LIDAR_LAI_SPECS_ROOT", raising=False)
+    monkeypatch.delenv("ML_LIDAR_LAI_SPECS_ROOT", raising=False)
     monkeypatch.setattr(M, "git_info", lambda repo: {"available": False, "repo": str(repo)})
     ref, specs = make_recorded_version(tmp_path, version="v2", subset="foliage_max75")
     cfg = run_cfg(ref, tmp_path / "runs")

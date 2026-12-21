@@ -2,7 +2,7 @@
 """Litter-trap-group sub-folders in the 18 ECOSENSE evaluation bundles.
 
 Every compared method has one ECOSENSE evaluation bundle (``Method.bundle`` in
-scripts/make_table_trap_groups.py), written by ``dl-lidar-lai-ecosense-evaluate`` (the
+scripts/make_table_trap_groups.py), written by ``ml-lidar-lai-ecosense-evaluate`` (the
 gap-fraction baseline by scripts/run_plot_gap_baseline.py) for the 15 deciduous litter
 traps of ``eval.litter_traps``. This generator adds one sub-folder per trap group to
 each bundle. Each sub-folder holds a complete evaluation of its group, with the bundle's
@@ -60,7 +60,7 @@ predictions, generator, date).
 How the files are made (a port of the post-inference part, no inference)
 -----------------------------------------------------------------------
 Learned models, in the order the bundles were made:
-  1. dl-lidar-lai-ecosense-evaluate (cli/ecosense_evaluate.py main, after inference):
+  1. ml-lidar-lai-ecosense-evaluate (cli/ecosense_evaluate.py main, after inference):
      per_sample from the stored predictions_per_sample.csv (pred_total float32, as
      inference returns it) -> aggregate_per_lt_date; the per-(trap, date) profile from the
      stored predictions_profile.npz (per-sample profiles are not stored, write_outputs
@@ -175,10 +175,10 @@ for _p in (REPO / "src", Path(__file__).resolve().parent):
 
 import make_table_trap_groups as TG                               # noqa: E402
 import run_plot_gap_baseline as PG                                # noqa: E402
-import dl_lidar_lai.cli.ecosense_evaluate as CLI                  # noqa: E402
-from dl_lidar_lai.utils.config import dump_yaml, load_config      # noqa: E402
-from dl_lidar_lai.validation import eval as E                     # noqa: E402
-from dl_lidar_lai.validation.ecosense import (                    # noqa: E402
+import ml_lidar_lai.cli.ecosense_evaluate as CLI                  # noqa: E402
+from ml_lidar_lai.utils.config import dump_yaml, load_config      # noqa: E402
+from ml_lidar_lai.validation import eval as E                     # noqa: E402
+from ml_lidar_lai.validation.ecosense import (                    # noqa: E402
     buffer_required_cells, spec_from_cfg,
 )
 
@@ -651,7 +651,7 @@ def learned_provenance(m: TG.Method, group: str) -> dict:
 
 def write_learned_group(m: TG.Method, group: str, part: Path, ctx: Context, *,
                         identity: bool = False) -> dict:
-    """Port of dl-lidar-lai-ecosense-evaluate after inference, then the HDHP rescore."""
+    """Port of ml-lidar-lai-ecosense-evaluate after inference, then the HDHP rescore."""
     cfg_b, ev = bundle_settings(m, ctx)
     keep_lt = group == "deciduous"
     per_sample, prof = read_learned_predictions(m, group, ctx)
@@ -936,7 +936,7 @@ def readme_text(m: TG.Method, group: str, ctx: Context, summary: dict, files: li
     if group != "deciduous":
         out += ["## How it was made", "",
                 f"- **Code:** `{SCRIPT}`, a port of the post-inference part of "
-                "`dl-lidar-lai-ecosense-evaluate` "
+                "`ml-lidar-lai-ecosense-evaluate` "
                 + ("(for the gap fraction: `scripts/run_plot_gap_baseline.py` and its "
                    "`--plots-only` scoring) " if m.kind == "plot_gap" else "")
                 + "plus the HDHP rescore of the stored predictions, calling the "

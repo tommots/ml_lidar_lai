@@ -84,7 +84,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_table_ecosense_acquisition as ACQ  # noqa: E402  (DEFAULT_DATE_DIR: the covered-area date)
 import plot_grove_meshes as G                  # noqa: E402  (FIG_W, IMG_DPI, INK, MUTED, font sizes)
-from dl_lidar_lai.utils import upstream as U  # noqa: E402
+from ml_lidar_lai.utils import upstream as U  # noqa: E402
 
 import matplotlib                              # noqa: E402
 matplotlib.use("Agg")
@@ -254,7 +254,7 @@ def _download(url: str, dest: Path) -> Path:
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
         print(f"  [download] {url}")
-        req = urllib.request.Request(url, headers={"User-Agent": "dl_lidar_lai figure script"})
+        req = urllib.request.Request(url, headers={"User-Agent": "ml_lidar_lai figure script"})
         with urllib.request.urlopen(req, timeout=300) as r:
             data = r.read()
         tmp = dest.with_suffix(dest.suffix + ".part")

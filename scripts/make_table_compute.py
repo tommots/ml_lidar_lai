@@ -8,7 +8,7 @@ pipeline wrote while it ran, so that none of them is typed in by hand.
    CPU model, physical cores and logical CPUs, the memory the kernel reports, and the GPUs, read on
    the machine that ran the scans and the training (the host name the paper's run manifests record,
    training_host()). The script stops on any other machine, because these values describe the machine it
-   runs on. The growpy and HELIOS++ trees are set as upstream locations (src/dl_lidar_lai/utils/upstream.py).
+   runs on. The growpy and HELIOS++ trees are set as upstream locations (src/ml_lidar_lai/utils/upstream.py).
 2. Virtual laser scanning (scans.csv)
    For each of the 73 stands of the v2 data, the scan run recorded in
    data/v2/checks/v2_scans.json, and from its scan_report/metrics.json the size of the
@@ -47,7 +47,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
 import synthetic_data as SD  # noqa: E402  the synthetic datasets, read through the layout resolver
-from dl_lidar_lai.utils import upstream as U  # noqa: E402
+from ml_lidar_lai.utils import upstream as U  # noqa: E402
 
 SCANS = SD.record("v2", "v2_scans.json")      # the scan record of v2 (the pulse10 scans of the 73 stands)
 RUNS = REPO / "runs"

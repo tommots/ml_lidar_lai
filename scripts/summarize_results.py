@@ -47,7 +47,7 @@ import re
 from pathlib import Path
 
 import pandas as pd
-from dl_lidar_lai.training.metrics import regression_summary
+from ml_lidar_lai.training.metrics import regression_summary
 
 import matplotlib
 matplotlib.use("Agg")

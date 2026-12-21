@@ -24,7 +24,7 @@ legend keep their space at any FIG_H):
 
 Inputs (read-only)
 ------------------
-    growpy root (dl_lidar_lai.utils.upstream, name "growpy"):
+    growpy root (ml_lidar_lai.utils.upstream, name "growpy"):
         data/assets/growth_models/selected_<species>/{growth_model.json,height_curve.json,metadata.json}
         data/assets/presets/selected_<species>.seed.json      (simulate stage)
         src/the_grove_22/modules/the_grove_22_core           (simulate stage, run by "growpy_python")
@@ -58,7 +58,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
-from dl_lidar_lai.utils import upstream as U  # noqa: E402
+from ml_lidar_lai.utils import upstream as U  # noqa: E402
 import plot_grove_meshes as G                  # noqa: E402  (FIG_W, INK, MUTED)
 
 import matplotlib                              # noqa: E402

@@ -108,11 +108,11 @@ for _p in (REPO / "src", Path(__file__).resolve().parent):
         sys.path.insert(0, str(_p))
 
 import summarize_results as SR                                   # noqa: E402
-from dl_lidar_lai.cli.ecosense_evaluate import (                  # noqa: E402
+from ml_lidar_lai.cli.ecosense_evaluate import (                  # noqa: E402
     _as_date_str, _filter_pld_dates, _resolve_exclude_dates,
 )
-from dl_lidar_lai.utils.config import load_config                 # noqa: E402
-from dl_lidar_lai.validation.eval import (                        # noqa: E402
+from ml_lidar_lai.utils.config import load_config                 # noqa: E402
+from ml_lidar_lai.validation.eval import (                        # noqa: E402
     _metrics, interpolate_ground_truth_to_model_dates, load_harmonized_dhp,
     load_lt_results,
 )

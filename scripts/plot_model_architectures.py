@@ -14,10 +14,10 @@ Inputs
     runs/<dataset>_<exp>*/run_manifest.json      model.n_parameters
     runs/<dataset>_<exp>b_baselines/random_forest/fit_summary.json
                                                  Random-Forest hyperparameters
-    src/dl_lidar_lai/models/baselines.py         hand-crafted descriptor layout
+    src/ml_lidar_lai/models/baselines.py         hand-crafted descriptor layout
                                                  (feature_names / *_dim)
-    src/dl_lidar_lai/models/pointnet.py          PointNet layer defaults (PointNetConfig)
-    src/dl_lidar_lai/models/heads.py             VerticalAttentionHead (ffn_mult default)
+    src/ml_lidar_lai/models/pointnet.py          PointNet layer defaults (PointNetConfig)
+    src/ml_lidar_lai/models/heads.py             VerticalAttentionHead (ffn_mult default)
 
 Outputs  (runs/summary/<dataset>_paper/)
 ----------------------------------------
@@ -169,7 +169,7 @@ def descriptor_blocks(n_z: int) -> list[tuple[str, int]]:
     Derived from models.baselines.feature_names so the figure cannot drift from
     the vector the Random Forest and the Feature-MLP actually consume.
     """
-    from dl_lidar_lai.models.baselines import feature_names, handcrafted_feature_dim
+    from ml_lidar_lai.models.baselines import feature_names, handcrafted_feature_dim
     names = feature_names(n_z)
     assert len(names) == handcrafted_feature_dim(n_z)
     groups = [
@@ -207,7 +207,7 @@ def input_channels(cfg: dict, in_ch: int) -> list[str]:
 
 def _pointnet_default(key: str):
     """A PointNet layer setting the config leaves at its PointNetConfig default."""
-    from dl_lidar_lai.models.pointnet import PointNetConfig
+    from ml_lidar_lai.models.pointnet import PointNetConfig
     f = {fl.name: fl for fl in dataclasses.fields(PointNetConfig)}[key]
     return f.default_factory() if f.default_factory is not dataclasses.MISSING else f.default
 
@@ -388,7 +388,7 @@ def ffn_width(head: dict) -> int:
     """Feed-forward width of the output module: d_model x ffn_mult (signature default)."""
     mult = head.get("ffn_mult")
     if mult is None:
-        from dl_lidar_lai.models.heads import VerticalAttentionHead
+        from ml_lidar_lai.models.heads import VerticalAttentionHead
         mult = inspect.signature(VerticalAttentionHead.__init__).parameters["ffn_mult"].default
     return int(head["d_model"]) * int(mult)
 

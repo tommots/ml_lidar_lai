@@ -1,4 +1,4 @@
-"""Tests for ``dl_lidar_lai.data.build``: no-clobber publish, version lock, environment guard, writer guards and the
+"""Tests for ``ml_lidar_lai.data.build``: no-clobber publish, version lock, environment guard, writer guards and the
 record rule of the synthetic data layout.
 
 Everything writes into ``tmp_path``. One test reads the real data/v1 and data/v2 checks files (read-only; skipped when
@@ -15,8 +15,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from dl_lidar_lai.data import build as B
-from dl_lidar_lai.data import layout as L
+from ml_lidar_lai.data import build as B
+from ml_lidar_lai.data import layout as L
 
 REAL_DATA = L.REPO / "data"                    # the data tree of this checkout
 LEGACY_DATA = Path(L.LEGACY_DATA_PREFIXES[0])  # the data root the archived run configs record
@@ -314,7 +314,7 @@ def _tiny_voxel_store(path: Path, *, nx: int = 8, ny: int = 8, nz: int = 10, see
 
 
 def test_samples_writer_is_no_clobber_whole_file_records_and_relative_paths(tmp_path: Path):
-    from dl_lidar_lai.preprocessing.samples import SampleSpec, write_samples_for_stand
+    from ml_lidar_lai.preprocessing.samples import SampleSpec, write_samples_for_stand
 
     vd = tmp_path / "v9"
     store = vd / "voxels_1m" / "s1" / "s1.zarr"
@@ -346,8 +346,8 @@ def test_samples_writer_is_no_clobber_whole_file_records_and_relative_paths(tmp_
 
 
 def test_thin_and_rotate_use_explicit_lists_never_write_in_place_and_report_bad_outputs(tmp_path: Path):
-    from dl_lidar_lai.preprocessing.rotate import rotate_directory
-    from dl_lidar_lai.preprocessing.thinning import thin_directory
+    from ml_lidar_lai.preprocessing.rotate import rotate_directory
+    from ml_lidar_lai.preprocessing.thinning import thin_directory
 
     d = tmp_path / "samples" / "s1"
     rng = np.random.default_rng(1)
@@ -383,7 +383,7 @@ def test_thin_and_rotate_use_explicit_lists_never_write_in_place_and_report_bad_
 
 
 def test_build_splits_never_adds_stands_found_on_disk(tmp_path: Path):
-    from dl_lidar_lai.splits.stand_split import build_splits
+    from ml_lidar_lai.splits.stand_split import build_splits
 
     def sample(root: Path, st: str):
         B.publish_npz(root / st / f"{st}__c000_000.npz", {"stand_id": np.array(st), "x": np.zeros(1)})
@@ -421,7 +421,7 @@ def _tiny_las(path: Path, n: int = 400, seed: int = 0) -> None:
 def test_ground_filter_writes_a_temp_then_publishes_the_same_bytes(tmp_path: Path):
     import laspy
 
-    from dl_lidar_lai.preprocessing.ground_filter import filter_las_file, zmin_filter
+    from ml_lidar_lai.preprocessing.ground_filter import filter_las_file, zmin_filter
 
     src = tmp_path / "scan" / "combined_points_classified.las"
     _tiny_las(src)
@@ -444,7 +444,7 @@ def test_ground_filter_writes_a_temp_then_publishes_the_same_bytes(tmp_path: Pat
 def test_voxelize_publishes_the_store_no_clobber_with_relative_sidecar_paths(tmp_path: Path):
     import zarr
 
-    from dl_lidar_lai.preprocessing.voxelize import voxelize_stand
+    from ml_lidar_lai.preprocessing.voxelize import voxelize_stand
 
     mesh = tmp_path / "mesh" / "s1"
     mesh.mkdir(parents=True)
@@ -477,7 +477,7 @@ def test_voxelize_publishes_the_store_no_clobber_with_relative_sidecar_paths(tmp
 
 
 def test_discover_stands_pins_the_scan_run(tmp_path: Path, caplog):
-    from dl_lidar_lai.utils.io import discover_stands
+    from ml_lidar_lai.utils.io import discover_stands
 
     mesh, scan = tmp_path / "mesh", tmp_path / "scan"
     (mesh / "s1").mkdir(parents=True)

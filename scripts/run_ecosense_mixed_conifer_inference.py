@@ -100,7 +100,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_table_trap_groups as tg                                # noqa: E402
-from dl_lidar_lai.utils.config import load_config                 # noqa: E402
+from ml_lidar_lai.utils.config import load_config                 # noqa: E402
 
 HERE = tg.DEFAULT_PRED                    # runs/ecosense_mixed_conifer_traps (--out-root)
 LOGS = HERE / "_logs"
@@ -194,11 +194,11 @@ def _eval_cfg(traps: list[str], out_dir: Path) -> dict:
 
 
 def _discover(cfg: dict, traps: list[str], dates: list[str] | None):
-    """Sample files of these traps, exactly as dl-lidar-lai-ecosense-evaluate picks them."""
-    from dl_lidar_lai.cli.ecosense_evaluate import (
+    """Sample files of these traps, exactly as ml-lidar-lai-ecosense-evaluate picks them."""
+    from ml_lidar_lai.cli.ecosense_evaluate import (
         _as_date_str, _resolve_samples_dir, _union_end, _union_start)
-    from dl_lidar_lai.validation.ecosense import select_buffer_samples, spec_from_cfg
-    from dl_lidar_lai.validation.eval import discover_sample_files
+    from ml_lidar_lai.validation.ecosense import select_buffer_samples, spec_from_cfg
+    from ml_lidar_lai.validation.eval import discover_sample_files
 
     ev = cfg["eval"]
     samples_dir, src_label = _resolve_samples_dir(cfg)
@@ -270,10 +270,10 @@ def _job_model(m: tg.Method, part: Path, traps, device, dates, rf_threads: int =
     40 threads 5.0, with bit-identical predictions. `rf_threads` is
     passed as the CLI's --cpu-limit, which sets the forests' n_jobs.
     """
-    from dl_lidar_lai.cli.ecosense_evaluate import (
+    from ml_lidar_lai.cli.ecosense_evaluate import (
         _evaluate_checkpoint, _evaluate_random_forest)
-    from dl_lidar_lai.utils.seed import seed_all
-    from dl_lidar_lai.validation.eval import aggregate_per_lt_date
+    from ml_lidar_lai.utils.seed import seed_all
+    from ml_lidar_lai.validation.eval import aggregate_per_lt_date
 
     cfg = _eval_cfg(traps, part)
     seed_all(int(cfg.get("seed", 1337)))            # what the CLI's bootstrap does

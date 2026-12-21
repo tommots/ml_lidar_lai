@@ -10,9 +10,9 @@
 # every subset) and data/<version>/subsets/<subset>/. Writers name a version and never a legacy root (data/new_*,
 # data/v2_*; the legacy name map points archived run configs at v1/v2). This hand-run config points at a scratch
 # version; the real versions (v1, v2) are defined by configs/datasets/<version>.yaml and built by the version/subset
-# builders (dl-lidar-lai-subset). The data root is $DL_LIDAR_LAI_DATA_ROOT or REPO/data unless dataset.root is set;
+# builders (ml-lidar-lai-subset). The data root is $ML_LIDAR_LAI_DATA_ROOT or REPO/data unless dataset.root is set;
 # smoke and test runs refuse REPO/data.
-# A stage writes only into an initialized version (dl-lidar-lai-subset version-init --version <v>, from its draft spec
+# A stage writes only into an initialized version (ml-lidar-lai-subset version-init --version <v>, from its draft spec
 # configs/datasets/<v>.yaml) and takes its stage settings, mesh_root and scan_root from that version's contract (a
 # differing value here is refused: another setting is another version).
 dataset:
@@ -23,7 +23,7 @@ mesh_filename:        forest_combined.obj
 mtl_filename:         forest_combined.mtl
 points_glob:          "**/combined/combined_points_classified.la[sz]"
 
-# `dl-lidar-lai-check-data` only verifies that mesh and scan stand
+# `ml-lidar-lai-check-data` only verifies that mesh and scan stand
 # sub-folders match by name and contain the expected files. Spatial /
 # bounding-box checks are intentionally not performed: they would require
 # streaming the multi-GB OBJ meshes for every stand, which dominates the

@@ -45,9 +45,9 @@
 #
 # Prerequisite: the z-shift subset, built and packed (train/val zarr stores with their
 #   store_info.json): data/v2/subsets/foliage_max75_zshift (exp22: all_stands_zshift), whose
-#   test list is its parent's; `dl-lidar-lai-subset verify` must pass. The train and eval
+#   test list is its parent's; `ml-lidar-lai-subset verify` must pass. The train and eval
 #   stages stop with a clear message while it is missing or incomplete (a new subset:
-#   bash scripts/build_zshift_dataset.sh, i.e. dl-lidar-lai-subset build --pack).
+#   bash scripts/build_zshift_dataset.sh, i.e. ml-lidar-lai-subset build --pack).
 #
 # Existing runs are never written by default: a finished training
 # (run_manifest.json 'completed'), a scored forest, an evaluation (eval/metrics.json) and the
@@ -119,21 +119,21 @@
 #   PROFILE_RF_LANES=3   parallel Random-Forest lanes of the profile stage
 #   DIAG_WORKERS=24      processes reading the ECOSENSE samples for the diag cache
 #   ECOSENSE_CONFIG=configs/ecosense.yaml
-#   PY=<python>          default: the dl_lidar_lai conda env interpreter
+#   PY=<python>          default: the ml_lidar_lai conda env interpreter
 #   DATA_SUBSET=foliage_max75_zshift   the z-shift subset of v2 the series trains on (exp22:
 #               all_stands_zshift). Another subset trains new runs named
 #               v2_<subset>_<key>... (make_exp18_configs.py --subset); only the stages train and
 #               eval (synthetic test) are then available, the others go through the registry
 #               of the existing runs (scripts/make_table_trap_groups.py). The data root is
-#               $DL_LIDAR_LAI_DATA_ROOT (written to the configs as dataset.root) or REPO/data.
+#               $ML_LIDAR_LAI_DATA_ROOT (written to the configs as dataset.root) or REPO/data.
 #               ZSHIFT_ROOT is refused.
 #   EVAL_OUT=<abs dir>  re-evaluation into a scratch folder, never into runs/: STAGES=eval only;
 #               deep models with `evaluate --out-dir EVAL_OUT/<name>/eval`, forests with
 #               `baselines --score-only --out-dir EVAL_OUT/<name>/random_forest`; no probe,
 #               no summary
-#   smoke only: SMOKE_ROOT (default ${TMPDIR:-/tmp}/dl_lidar_lai_exp21_smoke), SMOKE_DATA_ROOT
-#               (the data root of the smoke subset, default ${TMPDIR:-/tmp}/dl_lidar_lai_v2_smoke/
-#               data, exported as DL_LIDAR_LAI_DATA_ROOT; it must hold
+#   smoke only: SMOKE_ROOT (default ${TMPDIR:-/tmp}/ml_lidar_lai_exp21_smoke), SMOKE_DATA_ROOT
+#               (the data root of the smoke subset, default ${TMPDIR:-/tmp}/ml_lidar_lai_v2_smoke/
+#               data, exported as ML_LIDAR_LAI_DATA_ROOT; it must hold
 #               v2/subsets/<DATA_SUBSET>, e.g. built by bash scripts/build_v2_datasets.sh --smoke),
 #               SMOKE_EPOCHS=1, SMOKE_RF_TREES=10
 #
@@ -175,7 +175,6 @@ done
 
 DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/ml_lidar_lai/bin/python}"  # the conda env ml_lidar_lai
 
-[[ -x "$DEFAULT_PY" ]] || DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/dl_lidar_lai/bin/python}"  # or one named dl_lidar_lai
 if [[ -z "${PY:-}" ]]; then
   if [[ -n "$DEFAULT_PY" && -x "$DEFAULT_PY" ]]; then PY="$DEFAULT_PY"; else PY="$(command -v python || true)"; fi
 fi
@@ -219,7 +218,7 @@ if [[ "$SERIES" == exp22 ]]; then
   done
 fi
 # The dataset: a z-shift subset of v2, addressed by
-# (version, subset) and resolved by dl_lidar_lai.data.layout (ds_paths below), never by a
+# (version, subset) and resolved by ml_lidar_lai.data.layout (ds_paths below), never by a
 # folder name. The existing runs of a series train on its default subset.
 DATA_VERSION=v2                          # series v2 of scripts/make_exp18_configs.py
 if [[ "$SERIES" == exp22 ]]; then DEF_SUBSET=all_stands_zshift; else DEF_SUBSET=foliage_max75_zshift; fi
@@ -251,14 +250,14 @@ if [[ -n "$EVAL_OUT" ]]; then
 fi
 
 if (( SMOKE )); then
-  SMOKE_ROOT="${SMOKE_ROOT:-${TMPDIR:-/tmp}/dl_lidar_lai_exp21_smoke}"
+  SMOKE_ROOT="${SMOKE_ROOT:-${TMPDIR:-/tmp}/ml_lidar_lai_exp21_smoke}"
   SMOKE_ROOT="$(realpath -m "$SMOKE_ROOT")"
-  SMOKE_DATA_ROOT="$(realpath -m "${SMOKE_DATA_ROOT:-${TMPDIR:-/tmp}/dl_lidar_lai_v2_smoke/data}")"
+  SMOKE_DATA_ROOT="$(realpath -m "${SMOKE_DATA_ROOT:-${TMPDIR:-/tmp}/ml_lidar_lai_v2_smoke/data}")"
   case "$SMOKE_ROOT/" in "$REPO"/runs/*|"$REPO"/data/*)
     echo "SMOKE_ROOT must be outside runs/ and data/: $SMOKE_ROOT" >&2; exit 2 ;; esac
   case "$SMOKE_DATA_ROOT/" in "$REPO"/data/*|"$REPO"/runs/*|"$REPO_REAL"/data/*|"$REPO_REAL"/runs/*)
     echo "SMOKE_DATA_ROOT must be a scratch data root outside data/ and runs/: $SMOKE_DATA_ROOT" >&2; exit 2 ;; esac
-  export DL_LIDAR_LAI_DATA_ROOT="$SMOKE_DATA_ROOT"    # every child (generator, CLIs) resolves there
+  export ML_LIDAR_LAI_DATA_ROOT="$SMOKE_DATA_ROOT"    # every child (generator, CLIs) resolves there
   CFG_DIR="$SMOKE_ROOT/configs"
   RUNS_DIR="$SMOKE_ROOT/runs"
   LOG_DIR="$SMOKE_ROOT/logs"
@@ -550,26 +549,26 @@ report() {
 }
 
 # ---- interpreter, registry facts --------------------------------------------------
-[[ -n "$PY" ]] && "$PY" -c "import dl_lidar_lai, torch" >/dev/null 2>&1 \
-  || fatal "'${PY:-python}' cannot import dl_lidar_lai and torch; set PY=... or conda activate ml_lidar_lai"
+[[ -n "$PY" ]] && "$PY" -c "import ml_lidar_lai, torch" >/dev/null 2>&1 \
+  || fatal "'${PY:-python}' cannot import ml_lidar_lai and torch; set PY=... or conda activate ml_lidar_lai"
 read -r ECO_SUBDIR DEC0 CON0 SMOKE_DATE < <("$PY" - <<'EOF'
 import sys
 sys.path.insert(0, "scripts")
 import make_table_trap_groups as tg
 import run_ecosense_mixed_conifer_inference as drv
-from dl_lidar_lai.utils.config import load_config
+from ml_lidar_lai.utils.config import load_config
 g = tg.trap_groups(load_config(str(tg.ECOSENSE_CFG)))
 print(tg.ECO_SUBDIR, g["deciduous"][0], g["mixed_conifer"][0], drv.SMOKE_DATE)
 EOF
 )
 [[ -n "${SMOKE_DATE:-}" ]] || fatal "could not read the method registry (scripts/make_table_trap_groups.py)"
 
-# The subset's files, from dl_lidar_lai.data.layout (DatasetRef; data root: DL_LIDAR_LAI_DATA_ROOT
+# The subset's files, from ml_lidar_lai.data.layout (DatasetRef; data root: ML_LIDAR_LAI_DATA_ROOT
 # or REPO/data). Reads nothing; prints shell assignments.
 ds_paths() {
   "$PY" - "$1" "$2" <<'PYEOF'
 import shlex, sys
-from dl_lidar_lai.data import layout as L
+from ml_lidar_lai.data import layout as L
 r = L.DatasetRef(sys.argv[1], sys.argv[2])
 for k, v in (("DS_ROOT", r.root), ("DS_DIR", r.subset_dir), ("DS_JSON", r.subset_json),
              ("DS_SPLITS", r.splits_file), ("DS_PROBE", r.probe_file)):
@@ -601,7 +600,7 @@ gen_cmd() {   # gen_cmd <family>: GEN = the config generator's command for that 
   GEN=(scripts/make_exp18_configs.py --series v2 --out-dir "$(cfg_dir_of "$1")" --eval-gpu "$EVAL_GPU"
        --subset "$sub" --runs-dir "$RUNS_DIR")
   # a data root other than REPO/data (smoke: always) is written into the configs (dataset.root)
-  if [[ -n "${DL_LIDAR_LAI_DATA_ROOT:-}" ]]; then GEN+=(--data-root "$DL_LIDAR_LAI_DATA_ROOT"); fi
+  if [[ -n "${ML_LIDAR_LAI_DATA_ROOT:-}" ]]; then GEN+=(--data-root "$ML_LIDAR_LAI_DATA_ROOT"); fi
   if (( SMOKE )); then
     GEN+=(--name-prefix smoke_ --epochs "${SMOKE_EPOCHS:-1}" --rf-trees "${SMOKE_RF_TREES:-10}")
   fi
@@ -800,15 +799,15 @@ if (( ${#WORLD_BAD[@]} )); then
 fi
 
 # ---- preflight: the dataset (train / eval only) ---------------------------------------
-# What a training and an evaluation read (dl_lidar_lai.data.layout / specs; read only): the
+# What a training and an evaluation read (ml_lidar_lai.data.layout / specs; read only): the
 # subset spec (built or frozen), subset.json and splits.json, the train/val zarr stores with
 # their store_info.json (the trainer checks them against the list), and a test list equal to
 # the parent subset's (the z-shift child adds train/val files only). The test store is not
-# required: the evaluation reads the npz of the test list. Then `dl-lidar-lai-subset verify`.
+# required: the evaluation reads the npz of the test list. Then `ml-lidar-lai-subset verify`.
 dataset_problems() {   # dataset_problems <version> <subset>: one line per problem
   "$PY" - "$1" "$2" <<'PYEOF'
 import json, sys
-from dl_lidar_lai.data import layout as L, specs as S
+from ml_lidar_lai.data import layout as L, specs as S
 v, s = sys.argv[1:3]
 try:
     spec = S.load_subset(v, s)
@@ -838,7 +837,7 @@ PYEOF
 }
 if has_stage train || has_stage eval; then
   mapfile -t PROBLEMS < <(dataset_problems "$DATA_VERSION" "$DATA_SUBSET" | sed '/^$/d')
-  BUILD_HINT="bash scripts/build_zshift_dataset.sh (DATA_VERSION=$DATA_VERSION DATA_SUBSET=$DATA_SUBSET; it runs dl-lidar-lai-subset build --pack)"
+  BUILD_HINT="bash scripts/build_zshift_dataset.sh (DATA_VERSION=$DATA_VERSION DATA_SUBSET=$DATA_SUBSET; it runs ml-lidar-lai-subset build --pack)"
   if (( ${#PROBLEMS[@]} )); then
     say "the z-shift subset $DATA_VERSION/$DATA_SUBSET ($DS_DIR) is not built (or not completely):"
     for x in "${PROBLEMS[@]}"; do say "   missing: $x"; done
@@ -850,11 +849,11 @@ if has_stage train || has_stage eval; then
     (( DRY_RUN )) && say "   (dry run: continuing to show the plan)" || fatal "dataset not ready"
   elif (( DRY_RUN )); then
     say "preflight: dataset complete (spec, subset.json, splits, zarr train/val + store_info, test list = parent's);"
-    say "           a real start also runs: $PY -m dl_lidar_lai.cli.subset verify --version $DATA_VERSION --subset $DATA_SUBSET"
+    say "           a real start also runs: $PY -m ml_lidar_lai.cli.subset verify --version $DATA_VERSION --subset $DATA_SUBSET"
   else
-    run_cmd "$LOG_DIR/subset_verify.log" "$PY" -m dl_lidar_lai.cli.subset verify \
+    run_cmd "$LOG_DIR/subset_verify.log" "$PY" -m ml_lidar_lai.cli.subset verify \
       --version "$DATA_VERSION" --subset "$DATA_SUBSET" --log-dir "$LOG_DIR/cli/subset" \
-      || fatal "dl-lidar-lai-subset verify failed for $DATA_VERSION/$DATA_SUBSET (see $LOG_DIR/subset_verify.log)"
+      || fatal "ml-lidar-lai-subset verify failed for $DATA_VERSION/$DATA_SUBSET (see $LOG_DIR/subset_verify.log)"
     say "preflight: dataset complete and verified (spec, lists, zarr train/val + store_info, test list = parent's)"
   fi
   if [[ -f "$PROBE_FILES" ]]; then say "probe set:   $PROBE_FILES"
@@ -916,7 +915,7 @@ if has_stage train; then
       [[ "$FORCE" == 1 ]] && set_aside "$RUN/random_forest/eval" metrics.json
       estimate "$KEY training" "${EST_TRAIN[$KEY]:-}" "${EST_TRAIN[$KEY]:-}"
       EST_MB=$(( EST_MB + ${EST_DISK_MB[$KEY]:-0} ))
-      run_cmd "$LOG_DIR/$NAME.rf.log" "$PY" -m dl_lidar_lai.cli.baselines --config "$CFG" \
+      run_cmd "$LOG_DIR/$NAME.rf.log" "$PY" -m ml_lidar_lai.cli.baselines --config "$CFG" \
               --log-dir "$LOG_DIR/cli/$NAME" ${OVERWRITE[@]+"${OVERWRITE[@]}"}
       record "$KEY" train $? $(( SECONDS - T0 ))
       continue
@@ -959,7 +958,7 @@ if has_stage train; then
       say "  DDP: torchrun nproc_per_node=$NPROC on physical GPUs $TRAIN_GPUS"
       run_cmd "$LOG_DIR/$NAME.train.log" env CUDA_VISIBLE_DEVICES="$TRAIN_GPUS" \
         "$PY" -m torch.distributed.run --standalone --nproc_per_node="$NPROC" \
-        -m dl_lidar_lai.cli.train --config "$CFG" --log-dir "$LOG_DIR/cli/$NAME" ${RESUME[@]+"${RESUME[@]}"} \
+        -m ml_lidar_lai.cli.train --config "$CFG" --log-dir "$LOG_DIR/cli/$NAME" ${RESUME[@]+"${RESUME[@]}"} \
         ${OVERWRITE[@]+"${OVERWRITE[@]}"}
       rc=$?
     else
@@ -981,7 +980,7 @@ PYEOF
       fi
       say "  one GPU: physical GPU $TRAIN_GPUS (no torchrun; config copy $CFG1)"
       run_cmd "$LOG_DIR/$NAME.train.log" env CUDA_VISIBLE_DEVICES="$TRAIN_GPUS" \
-        "$PY" -m dl_lidar_lai.cli.train --config "$CFG1" --log-dir "$LOG_DIR/cli/$NAME" \
+        "$PY" -m ml_lidar_lai.cli.train --config "$CFG1" --log-dir "$LOG_DIR/cli/$NAME" \
         ${RESUME[@]+"${RESUME[@]}"} ${OVERWRITE[@]+"${OVERWRITE[@]}"}
       rc=$?
     fi
@@ -1015,7 +1014,7 @@ if has_stage eval; then
       if [[ "$KIND" == rf ]]; then OD="$EVAL_OUT/$NAME/random_forest"; else OD="$EVAL_OUT/$NAME/eval"; fi
       if [[ -f "$OD/metrics.json" && "$FORCE" != 1 ]]; then skip "eval:$KEY" "$OD/metrics.json exists"; continue; fi
       if [[ "$KIND" == rf ]]; then
-        run_cmd "$EVAL_OUT/$NAME/rf_rescore.log" "$PY" -m dl_lidar_lai.cli.baselines --config "${CFG_OF[$KEY]}" \
+        run_cmd "$EVAL_OUT/$NAME/rf_rescore.log" "$PY" -m ml_lidar_lai.cli.baselines --config "${CFG_OF[$KEY]}" \
           --score-only --out-dir "$OD" --n-jobs "${RF_N_JOBS:-1}" --log-dir "$EVAL_OUT/$NAME/logs"
       else
         estimate "$KEY synthetic test" "${EST_EVAL_LO[$KEY]:-}" "${EST_EVAL_HI[$KEY]:-}"
@@ -1033,7 +1032,7 @@ with open(sys.argv[2], "w") as f:
 PYEOF
         fi
         run_cmd "$EVAL_OUT/$NAME/reeval.log" env CUDA_VISIBLE_DEVICES="$EVAL_GPU" \
-          "$PY" -m dl_lidar_lai.cli.evaluate --use-run-config --config "$CFGX" --checkpoint "$MF" \
+          "$PY" -m ml_lidar_lai.cli.evaluate --use-run-config --config "$CFGX" --checkpoint "$MF" \
           --out-dir "$OD" --log-dir "$EVAL_OUT/$NAME/logs"
       fi
       record "$KEY" eval $? $(( SECONDS - T0 ))
@@ -1070,7 +1069,7 @@ with open(sys.argv[2], "w") as f:
 PYEOF
     fi
     run_cmd "$LOG_DIR/$NAME.eval.log" env CUDA_VISIBLE_DEVICES="$EVAL_GPU" \
-      "$PY" -m dl_lidar_lai.cli.evaluate --use-run-config --config "$CFGE" \
+      "$PY" -m ml_lidar_lai.cli.evaluate --use-run-config --config "$CFGE" \
       --checkpoint "$MF" --log-dir "$LOG_DIR/cli/$NAME" ${OVERWRITE[@]+"${OVERWRITE[@]}"}
     record "$KEY" eval $? $(( SECONDS - T0 ))
   done

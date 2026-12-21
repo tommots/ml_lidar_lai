@@ -64,7 +64,7 @@ REPO = Path(__file__).resolve().parents[1]
 RUNS = REPO / "runs"
 sys.path.insert(0, str(REPO / "src"))
 
-from dl_lidar_lai.training.metrics import regression_summary  # noqa: E402
+from ml_lidar_lai.training.metrics import regression_summary  # noqa: E402
 
 # Row order, kept identical to the R^2 tables it sits beside so the two can be
 # read across. exp suffix -> (label, group).

@@ -77,14 +77,14 @@ from pathlib import Path
 
 import numpy as np
 
-from dl_lidar_lai.utils import upstream as U
+from ml_lidar_lai.utils import upstream as U
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "runs" / "summary" / "grove_meshes"
 CACHE = OUT / "cache"
 
 # --------------------------------------------------------------------------
-# Upstream locations (read-only; set as growpy and growpy_python, src/dl_lidar_lai/utils/upstream.py)
+# Upstream locations (read-only; set as growpy and growpy_python, src/ml_lidar_lai/utils/upstream.py)
 # --------------------------------------------------------------------------
 GROWPY = U.get("growpy")
 MESH_ROOT = GROWPY / "data" / "output" / "ml_data" / "done"

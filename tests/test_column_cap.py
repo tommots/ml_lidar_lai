@@ -46,7 +46,7 @@ PRED_S = np.array([2.0, 2.0, 50.0], dtype=np.float32)
 
 
 def _top(xyz: np.ndarray, m: int = 3) -> int:
-    from dl_lidar_lai.models.column_cap import column_top_bin
+    from ml_lidar_lai.models.column_cap import column_top_bin
     return column_top_bin(xyz, PRED_O, PRED_S, n_z=N_Z, dz=DZ, min_returns=m)
 
 
@@ -148,7 +148,7 @@ def test_top_bin_empty_and_edges():
 
 
 def test_top_bin_matches_handcrafted_counts():
-    from dl_lidar_lai.models.baselines import handcrafted_feature_vector
+    from ml_lidar_lai.models.baselines import handcrafted_feature_vector
 
     rng = np.random.default_rng(7)
     for trial in range(20):
@@ -164,7 +164,7 @@ def test_top_bin_matches_handcrafted_counts():
 # --------------------------------------------------------------------------- #
 
 def test_cap_profile_np():
-    from dl_lidar_lai.models.column_cap import cap_profile_np
+    from ml_lidar_lai.models.column_cap import cap_profile_np
 
     prof = np.arange(1, N_Z + 1, dtype=np.float32)
     assert np.array_equal(cap_profile_np(prof, -1), np.zeros(N_Z, np.float32))
@@ -182,7 +182,7 @@ def test_cap_profile_np():
 
 
 def test_column_cap_mask_semantics():
-    from dl_lidar_lai.models.column_cap import column_cap_mask
+    from ml_lidar_lai.models.column_cap import column_cap_mask
 
     tb = torch.tensor([-1, 0, 3, 24, 30])
     m = column_cap_mask(tb, N_Z)
@@ -192,7 +192,7 @@ def test_column_cap_mask_semantics():
 
 
 def test_apply_column_cap_total_is_sum_and_aux():
-    from dl_lidar_lai.models.column_cap import apply_column_cap
+    from ml_lidar_lai.models.column_cap import apply_column_cap
 
     g = torch.Generator().manual_seed(0)
     prof = torch.rand(4, N_Z, generator=g)
@@ -226,7 +226,7 @@ def test_apply_column_cap_total_is_sum_and_aux():
 
 @pytest.mark.parametrize("cfg_fn", [_tiny_feature_mlp_cfg, _tiny_pointnet2_cfg])
 def test_forward_model_is_identity_when_cap_off(cfg_fn):
-    from dl_lidar_lai.models import build_model, forward_model
+    from ml_lidar_lai.models import build_model, forward_model
 
     torch.manual_seed(0)
     m_none = build_model(cfg_fn(), n_z=N_Z).eval()
@@ -252,7 +252,7 @@ def test_forward_model_is_identity_when_cap_off(cfg_fn):
 
 @pytest.mark.parametrize("cfg_fn", [_tiny_feature_mlp_cfg, _tiny_pointnet2_cfg])
 def test_forward_model_applies_cap_when_on(cfg_fn):
-    from dl_lidar_lai.models import build_model, forward_model
+    from ml_lidar_lai.models import build_model, forward_model
 
     torch.manual_seed(0)
     model = build_model(cfg_fn(column_cap={"enabled": True, "min_returns": 3}), n_z=N_Z)
@@ -276,7 +276,7 @@ def test_forward_model_applies_cap_when_on(cfg_fn):
     torch.testing.assert_close(out["total"], out["profile"].sum(-1), rtol=0, atol=0)
     assert float(out["total"][0]) == 0.0
     # The loss sees the capped profile and gradients still flow to the weights.
-    from dl_lidar_lai.training.losses import loss_from_config
+    from ml_lidar_lai.training.losses import loss_from_config
     loss = loss_from_config({"kind": "huber"})(
         out["profile"], out["total"], torch.zeros(B, N_Z), torch.zeros(B))["loss"]
     loss.backward()
@@ -312,7 +312,7 @@ _ALL_ARCHS = {
 
 @pytest.mark.parametrize("arch", sorted(_ALL_ARCHS))
 def test_cap_works_for_every_architecture(arch):
-    from dl_lidar_lai.models import build_model, forward_model
+    from ml_lidar_lai.models import build_model, forward_model
 
     torch.manual_seed(0)
     model = build_model({**_ALL_ARCHS[arch], "column_cap": {"enabled": True, "min_returns": 3}},
@@ -331,7 +331,7 @@ def test_cap_works_for_every_architecture(arch):
 
 
 def test_forward_model_cap_with_separate_total_head():
-    from dl_lidar_lai.models import build_model, forward_model
+    from ml_lidar_lai.models import build_model, forward_model
 
     torch.manual_seed(0)
     model = build_model(_tiny_pointnet2_cfg(separate_total_head=True,
@@ -375,7 +375,7 @@ def _expected_top_bins(files: list[str], m: int = 3) -> list[int]:
 
 
 def test_npz_dataset_top_bin_and_identity(tmp_path: Path):
-    from dl_lidar_lai.data.dataset import FeatureConfig, LAISampleDataset, _collate
+    from ml_lidar_lai.data.dataset import FeatureConfig, LAISampleDataset, _collate
 
     files = _make_samples(tmp_path)
     kw = dict(n_points_per_sample=512, point_sampling="random", seed=11)
@@ -402,9 +402,9 @@ def test_npz_dataset_top_bin_and_identity(tmp_path: Path):
 
 def test_zarr_dataset_matches_npz_dataset(tmp_path: Path):
     pytest.importorskip("zarr")
-    from dl_lidar_lai.data.dataset import FeatureConfig, LAISampleDataset
-    from dl_lidar_lai.data.pack_zarr import pack_split_to_zarr
-    from dl_lidar_lai.data.zarr_dataset import LAISampleZarrDataset
+    from ml_lidar_lai.data.dataset import FeatureConfig, LAISampleDataset
+    from ml_lidar_lai.data.pack_zarr import pack_split_to_zarr
+    from ml_lidar_lai.data.zarr_dataset import LAISampleZarrDataset
 
     files = _make_samples(tmp_path)
     store = pack_split_to_zarr([Path(f) for f in files], tmp_path / "zarr" / "train",
@@ -428,7 +428,7 @@ def test_zarr_dataset_matches_npz_dataset(tmp_path: Path):
 # --------------------------------------------------------------------------- #
 
 def _fitted_rf(**kw):
-    from dl_lidar_lai.models.baselines import RandomForestFeatureBaseline, handcrafted_feature_dim
+    from ml_lidar_lai.models.baselines import RandomForestFeatureBaseline, handcrafted_feature_dim
 
     rf = RandomForestFeatureBaseline(n_z=N_Z, z0=0.0, dz=DZ, n_estimators=5, n_jobs=1,
                                      random_state=0, **kw)
@@ -441,7 +441,7 @@ def _fitted_rf(**kw):
 
 def _today_rf_prediction(rf, s: dict) -> tuple[float, np.ndarray]:
     """The Random Forest's uncapped prediction."""
-    from dl_lidar_lai.models.baselines import _features_from_sample
+    from ml_lidar_lai.models.baselines import _features_from_sample
     x = _features_from_sample(s, rf.n_z, rf.z0, rf.dz).reshape(1, -1)
     prof = np.clip(rf.rf_profile_.predict(x)[0], 0.0, None).astype(np.float32)
     tot = float(np.clip(rf.rf_total_.predict(x)[0], 0.0, None))
@@ -449,7 +449,7 @@ def _today_rf_prediction(rf, s: dict) -> tuple[float, np.ndarray]:
 
 
 def test_random_forest_cap_off_is_identity_and_on_masks(tmp_path: Path):
-    from dl_lidar_lai.models.baselines import _load_sample, score_baseline
+    from ml_lidar_lai.models.baselines import _load_sample, score_baseline
 
     files = _make_samples(tmp_path)
     expected = _expected_top_bins(files)
@@ -476,7 +476,7 @@ def test_random_forest_cap_off_is_identity_and_on_masks(tmp_path: Path):
 
 
 def test_random_forest_pickled_before_the_cap_loads_with_cap_off(tmp_path: Path):
-    from dl_lidar_lai.models.baselines import RandomForestFeatureBaseline
+    from ml_lidar_lai.models.baselines import RandomForestFeatureBaseline
 
     rf = _fitted_rf(column_cap_enabled=True, column_cap_min_returns=4)
     path = tmp_path / "model.joblib"
@@ -489,8 +489,8 @@ def test_random_forest_pickled_before_the_cap_loads_with_cap_off(tmp_path: Path)
 
 
 def test_ecosense_rf_cap_must_match_the_fitted_model():
-    from dl_lidar_lai.cli.ecosense_evaluate import _check_rf_column_cap
-    from dl_lidar_lai.models.baselines import RandomForestFeatureBaseline
+    from ml_lidar_lai.cli.ecosense_evaluate import _check_rf_column_cap
+    from ml_lidar_lai.models.baselines import RandomForestFeatureBaseline
 
     off = RandomForestFeatureBaseline(n_z=N_Z, dz=DZ)
     on = RandomForestFeatureBaseline(n_z=N_Z, dz=DZ, column_cap_enabled=True)
@@ -513,7 +513,7 @@ def test_ecosense_rf_cap_must_match_the_fitted_model():
 # --------------------------------------------------------------------------- #
 
 def test_config_parsing_and_validation():
-    from dl_lidar_lai.models.column_cap import (
+    from ml_lidar_lai.models.column_cap import (
         ColumnCapConfig, column_cap_from_cfg, column_cap_from_model_cfg,
         top_bin_min_returns_from_model_cfg)
 
@@ -539,9 +539,9 @@ def test_config_parsing_and_validation():
 
 
 def test_config_round_trip_through_resolved_yaml(tmp_path: Path):
-    from dl_lidar_lai.models import build_model
-    from dl_lidar_lai.models.column_cap import column_cap_from_model_cfg
-    from dl_lidar_lai.utils.config import dump_yaml, load_config
+    from ml_lidar_lai.models import build_model
+    from ml_lidar_lai.models.column_cap import column_cap_from_model_cfg
+    from ml_lidar_lai.utils.config import dump_yaml, load_config
 
     cfg = {"model": _tiny_feature_mlp_cfg(column_cap={"enabled": True, "min_returns": 4})}
     dump_yaml(cfg, tmp_path / "config_resolved.yaml")
@@ -551,7 +551,7 @@ def test_config_round_trip_through_resolved_yaml(tmp_path: Path):
     assert model.column_cap == column_cap_from_model_cfg(cfg["model"])
     # The shipped configs carry the keys of the study's runs, enabled, with min_returns 3 (raw YAML,
     # so the check does not depend on the working directory for their includes).
-    from dl_lidar_lai.utils.config import load_yaml
+    from ml_lidar_lai.utils.config import load_yaml
     train_cfg = load_yaml(REPO / "configs" / "train.yaml")
     assert train_cfg["model"]["column_cap"] == {"enabled": True, "min_returns": 3}
     base_cfg = load_yaml(REPO / "configs" / "baselines.yaml")

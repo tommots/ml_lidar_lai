@@ -79,8 +79,8 @@ sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "scripts"))
 import plot_point_density as pdens       # noqa: E402  interior rule, seasons, ECOSENSE footprints, LAI bins
 
-from dl_lidar_lai.utils import upstream as U  # noqa: E402
-VLS = U.get("helios")   # the HELIOS++ tree (upstream location helios, src/dl_lidar_lai/utils/upstream.py)
+from ml_lidar_lai.utils import upstream as U  # noqa: E402
+VLS = U.get("helios")   # the HELIOS++ tree (upstream location helios, src/ml_lidar_lai/utils/upstream.py)
 SCANNER_XML = VLS / "scanner_custom.xml"
 DEFAULT_XML = VLS / "python/helios/data/scanners_als.xml"
 DEFAULT_ID = "dji-zenmuse-l2-non-repetitive"
@@ -376,7 +376,7 @@ def load_trajectory(path: Path) -> np.ndarray:
 
 
 def l2_cubes() -> list[tuple[str, str, str, Path]]:
-    from dl_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.utils.config import load_config
     cfg = load_config(str(pdens.ECO_CFG))
     root, tmpl = Path(cfg["ecosense"]["cubes_root"]), cfg["ecosense"]["cube_filename_template"]
     sea = pdens.season_by_date()
@@ -461,8 +461,8 @@ def _eco_chunk(paths: list[str]) -> list[dict]:
 
 
 def count_ecosense_deciduous(workers: int) -> pd.DataFrame:
-    from dl_lidar_lai.utils.config import load_config
-    from dl_lidar_lai.validation.dtm import load_dtm_from_cfg
+    from ml_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.validation.dtm import load_dtm_from_cfg
     cfg = load_config(str(pdens.ECO_CFG))
     _W["dtm"], _W["dtm_crs"] = load_dtm_from_cfg(cfg)
     _W["cubes_crs"] = cfg["ecosense"]["cubes_crs"]

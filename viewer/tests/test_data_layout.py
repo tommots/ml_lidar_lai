@@ -1,5 +1,5 @@
 """Tests of the viewer on the synthetic data layout (``data/<version>/`` base folders and
-``data/<version>/subsets/<subset>/``, read through ``dl_lidar_lai.data.layout``).
+``data/<version>/subsets/<subset>/``, read through ``ml_lidar_lai.data.layout``).
 
   registry    every training-dataset key and z-shift dataset is a ``DatasetRef`` under
               ``config.SYNTHETIC_DATA`` with its display name; (version, subset) is the one the
@@ -10,7 +10,7 @@
               version's (base) index, whose overall_lai / total_leaf_area_m2 / ground_area_m2 equal
               the per-folder copies under data/<v>/_internal/records/ for every stand (real data, read
               only)
-  data root   DL_LIDAR_LAI_DATA_ROOT redirects the synthetic source (and only it) to another root: on a
+  data root   ML_LIDAR_LAI_DATA_ROOT redirects the synthetic source (and only it) to another root: on a
               fake tree it lists the test stand of the subset's splits.json with the base stands index's
               overall_lai, ignores a legacy-style folder and a subset-level stands index there, and skips
               the missing dataset with a warning (no fall-back to the repository's data/)
@@ -35,7 +35,7 @@ VIEWER = Path(__file__).resolve().parents[1]
 if str(VIEWER) not in sys.path:
     sys.path.insert(0, str(VIEWER))
 
-from dl_lidar_lai.data import layout as L  # noqa: E402
+from ml_lidar_lai.data import layout as L  # noqa: E402
 from lai_viewer import config, registry  # noqa: E402
 from lai_viewer.sources import synthetic as syn  # noqa: E402
 
@@ -148,7 +148,7 @@ def test_data_root_env(tmp_path: Path | None = None) -> None:
             "                  'items': [[e['id'], e['group'], e['meta']['overall_lai'],\n"
             "                             e['meta'].get('error', '')] for e in items],\n"
             "                  'groups': [g['key'] for g in s.groups()]}))\n")
-    env = dict(os.environ, DL_LIDAR_LAI_DATA_ROOT=str(root), LAI_VIEWER_SOURCES="synthetic")
+    env = dict(os.environ, ML_LIDAR_LAI_DATA_ROOT=str(root), LAI_VIEWER_SOURCES="synthetic")
     r = subprocess.run([sys.executable, "-c", code], cwd=VIEWER, env=env, capture_output=True,
                        text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-2000:]

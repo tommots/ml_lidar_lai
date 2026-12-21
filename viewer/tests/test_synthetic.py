@@ -40,7 +40,7 @@ Checks (tolerances in brackets):
   provenance the inputs of the data layout: points, samples, voxels and stands index from
              data/<version>/<kind>/, splits from data/<version>/subsets/<subset>/splits.json
              (plus the z-shift subset's), no data/new_* or data/v2_* path (checked when the
-             synthetic data root is the repository's data/, not under DL_LIDAR_LAI_DATA_ROOT)
+             synthetic data root is the repository's data/, not under ML_LIDAR_LAI_DATA_ROOT)
   resources  per stand < 60 s wall time and < 8 GB peak RSS
 """
 from __future__ import annotations
@@ -162,7 +162,7 @@ class Report:
 # independent readers
 # ---------------------------------------------------------------------------
 def data_ref(ds: str):
-    """The dataset (``dl_lidar_lai.data.layout.DatasetRef``) of a training-dataset key."""
+    """The dataset (``ml_lidar_lai.data.layout.DatasetRef``) of a training-dataset key."""
     return registry.DATASETS[ds][0]
 
 
@@ -173,7 +173,7 @@ def base_dir(ds: str, kind: str) -> Path:
 
 def rel_data(*parts: str) -> str | None:
     """The repo-relative provenance string of data/<parts...> (None if the synthetic data root
-    is not the repository's data/, e.g. under DL_LIDAR_LAI_DATA_ROOT)."""
+    is not the repository's data/, e.g. under ML_LIDAR_LAI_DATA_ROOT)."""
     if config.SYNTHETIC_DATA != config.REPO / "data":
         return None
     return "/".join(("data",) + parts)
@@ -350,7 +350,7 @@ def check_catalog(rep: Report) -> list[dict]:
                    f"training set's test stands {fol_max} %")
     desc = {g["key"]: g["description"] for g in groups}
     code = ("import json\nfrom pathlib import Path\nfrom lai_viewer import registry\n"
-            "from dl_lidar_lai.data.layout import DatasetRef\n"
+            "from ml_lidar_lai.data.layout import DatasetRef\n"
             "registry.DATASETS['v2_foliage_max75'] = (DatasetRef('v2', 'foliage_max75', Path('/nonexistent')), 'missing')\n"
             "from lai_viewer.sources.synthetic import SyntheticSource\n"
             "s = SyntheticSource()\n"

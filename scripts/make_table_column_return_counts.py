@@ -80,8 +80,8 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=24)
     ap.add_argument("--out", default=str(OUT))
     args = ap.parse_args()
-    from dl_lidar_lai.utils.config import load_config
-    from dl_lidar_lai.validation.dtm import load_dtm_from_cfg
+    from ml_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.validation.dtm import load_dtm_from_cfg
     _W["dtm"], _W["dtm_crs"] = load_dtm_from_cfg(load_config(str(REPO / "configs" / "ecosense.yaml")))
     ids: list[str] = []
     for p in ("deciduous", "mixed_conifer"):

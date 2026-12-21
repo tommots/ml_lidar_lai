@@ -29,7 +29,7 @@ Inputs (read-only):
 The DTM header is parsed from the GeoTIFF tags (uncompressed float32, contiguous 1-row
 strips), and the needed rows are read with one plain read instead of a memory map, so a mount
 that disappears raises OSError instead of SIGBUS. Sampling uses the project's own
-``dl_lidar_lai.validation.dtm.DTM`` (nearest neighbor, ``floor`` pixel indices), so every
+``ml_lidar_lai.validation.dtm.DTM`` (nearest neighbor, ``floor`` pixel indices), so every
 value is bit-identical to the pipeline's.
 """
 from __future__ import annotations
@@ -46,7 +46,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dl_lidar_lai.validation.dtm import DTM, _epsg_from_geokeys, transform_xy
+from ml_lidar_lai.validation.dtm import DTM, _epsg_from_geokeys, transform_xy
 
 from .config import DATA, REPO, RUNS
 

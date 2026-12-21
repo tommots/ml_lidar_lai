@@ -14,8 +14,8 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from dl_lidar_lai.data import layout as L
-from dl_lidar_lai.data import specs as S
+from ml_lidar_lai.data import layout as L
+from ml_lidar_lai.data import specs as S
 
 N_Z = 25
 PACK = {"chunk_samples": 256, "chunk_points": 1000000,
@@ -89,7 +89,7 @@ def make_dataset(root: Path, *, version: str = "v7", subset: str = "tiny", per_s
           "spec_sha256": hashlib.sha256(spec_bytes).hexdigest(), "spec": spec,
           "lists": {L.SPLITS_FILE: S.list_facts(files)}}
     ref.subset_json.write_text(json.dumps(sj, indent=2) + "\n")
-    from dl_lidar_lai.data.pack_zarr import running_versions
+    from ml_lidar_lai.data.pack_zarr import running_versions
     vj = {"version": version, "spec_file": f"configs/datasets/{version}.yaml", "spec_sha256": "0" * 64,
           "contract_sha256": "1" * 64,
           "spec": {"version": version, "lifecycle": version_lifecycle, "contract": {"env": {"pins": running_versions()}}},
@@ -134,10 +134,10 @@ def write_cfg(cfg: dict, path: Path) -> Path:
 
 
 def make_recorded_version(tmp: Path, *, version: str = "vt", subset: str = "tiny") -> tuple[L.DatasetRef, Path]:
-    """``make_dataset`` plus what a built version holds for dl_lidar_lai.data.build: a valid version spec (contract of
+    """``make_dataset`` plus what a built version holds for ml_lidar_lai.data.build: a valid version spec (contract of
     configs/datasets/v2.yaml, env pins = the running env) in a scratch specs root, checks/files.sha256,
     checks/records.sha256 and their integrity pins in VERSION.json. Returns (ref, specs_root)."""
-    from dl_lidar_lai.data import build as B
+    from ml_lidar_lai.data import build as B
 
     ref = make_dataset(tmp / "data", version=version, subset=subset)
     vd = ref.version_dir

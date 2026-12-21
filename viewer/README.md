@@ -166,7 +166,7 @@ the others as not available.
 
 ## 3. Command line
 
-`PY` stands for the Python interpreter of the `dl_lidar_lai` environment. Run the commands from
+`PY` stands for the Python interpreter of the `ml_lidar_lai` environment. Run the commands from
 `viewer/`.
 
 ```bash
@@ -207,7 +207,7 @@ export), 130 interrupted, 143 terminated (SIGTERM).
 |---|---|
 | `LAI_VIEWER_CACHE` | cache directory (default `viewer/cache/`) |
 | `LAI_VIEWER_SOURCES` | source kinds, as `--sources`; the demo source is listed only when named |
-| `DL_LIDAR_LAI_DATA_ROOT` | data root of the synthetic stands (`docs/DATA.md` §8); the ECOSENSE data are always read from `data/validation/` |
+| `ML_LIDAR_LAI_DATA_ROOT` | data root of the synthetic stands (`docs/DATA.md` §8); the ECOSENSE data are always read from `data/validation/` |
 
 ### 3.1 Cache
 
@@ -290,7 +290,7 @@ the code) and `.nojekyll`. FORMAT.md §6 lists the exact changes. The export the
 
 - scans every text file and file name for the patterns of `preview.LEAKS` (paths, internal names,
   history notes, tool names, e-mail addresses, keys, commit hashes, open-task markers), plus the
-  patterns of a local file `~/.config/dl_lidar_lai/leak_patterns.txt` (one regular expression per
+  patterns of a local file `~/.config/ml_lidar_lai/leak_patterns.txt` (one regular expression per
   line, kept outside the repository; `allow: <text>` exempts an exact phrase), and fails on any hit;
 - fails if the site would exceed the size limit (estimated from the catalog before writing,
   measured after) or a file the file limit;

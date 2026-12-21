@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from dl_lidar_lai.validation import ecosense as E
+from ml_lidar_lai.validation import ecosense as E
 
 REPO = Path(__file__).resolve().parents[1]
 

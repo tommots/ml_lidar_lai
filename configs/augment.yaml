@@ -12,7 +12,7 @@ seed: 1337
 # Moves every return up by delta_z and the GT profile up by delta_z / 2 bins
 # (zero-filled below; total LAI unchanged; origins unchanged). The profile is
 # anchored at world z = 0, not at the footprint, so it must move with the
-# points (src/dl_lidar_lai/preprocessing/zshift.py). delta_z must be an even
+# points (src/ml_lidar_lai/preprocessing/zshift.py). delta_z must be an even
 # number of meters (whole 2 m bins); a shift that would push leaf area past the
 # top bin or a return above max_height_m raises instead of dropping anything.
 # This CLI path shifts every stand of a version (test stands included) into
@@ -20,10 +20,10 @@ seed: 1337
 # writes the shared base folder data/<version>/samples_zshift, and ignores
 # output_subdir). The z-shift training data (tall train/val stands only, test
 # split unchanged, a separate probe set) is a z-shift subset
-# (configs/datasets/<v>/<subset>.yaml, dl-lidar-lai-subset build) instead.
+# (configs/datasets/<v>/<subset>.yaml, ml-lidar-lai-subset build) instead.
 zshift:
   enabled:        false
-  output_subdir:  samples_zshift   # ignored by dl-lidar-lai-augment-zshift (see above)
+  output_subdir:  samples_zshift   # ignored by ml-lidar-lai-augment-zshift (see above)
   delta_z_list:   [2, 4, 6, 8]   # even meters (whole 2 m bins)
   per_sample_random: true        # one delta_z per sample, drawn from (seed, sample_id)
   resume:         true           # keep complete outputs already on disk

@@ -1,6 +1,6 @@
 """The figure and table scripts (scripts/make_paper_v2*.py and their readers) on the synthetic layout.
 
-Every test builds a small fake data root under tmp_path (DL_LIDAR_LAI_DATA_ROOT); nothing reads data/ or runs/.
+Every test builds a small fake data root under tmp_path (ML_LIDAR_LAI_DATA_ROOT); nothing reads data/ or runs/.
     synthetic_data      dataset names and aliases, the ordered subset index, the stands index order, members only
     tab:returndist      the draw reads the subset's ordered index; a missing or unreadable npz is an error
     zshift_cap          counts from subset membership, label heights recounted from the shifted files
@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from dl_lidar_lai.data import layout as L
+from ml_lidar_lai.data import layout as L
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 if str(SCRIPTS) not in sys.path:

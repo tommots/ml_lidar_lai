@@ -109,7 +109,7 @@ each stand (`scan_dir`) is pinned in the stands table of its data version
 (`configs/datasets/<v>/stands.csv`), and the upstream settings are recorded in the version spec
 (`configs/datasets/<v>.yaml`, docs/DATA.md §3).
 
-`dl-lidar-lai-check-data` pairs meshes and scans by stand folder name. It checks that every stand
+`ml-lidar-lai-check-data` pairs meshes and scans by stand folder name. It checks that every stand
 has its mesh file and exactly one point cloud in its pinned scan run, writes the problems to
 `<log dir>/discovery_problems.json` and the matched pairs to `data/<v>/checks/paired_stands.json`,
 and exits non-zero if it finds a problem.
@@ -123,7 +123,7 @@ points, leaf voxels and the leaf mesh of a sample (docs/WORKFLOW.md §12).
 
 ### 3.1 Base voxelization
 
-`dl-lidar-lai-voxelize` voxelizes each stand once at `voxelize.resolution` = 1.0 m.
+`ml-lidar-lai-voxelize` voxelizes each stand once at `voxelize.resolution` = 1.0 m.
 
 - Grid origin: (min x, min y, 0) of the stand, shared by the leaf-area grid and the point index, so
   both grids are co-aligned.
@@ -143,7 +143,7 @@ points, leaf voxels and the leaf mesh of a sample (docs/WORKFLOW.md §12).
 
 ### 3.2 Ground filter
 
-`dl-lidar-lai-filter-ground` removes returns below `ground_filter.z_min` (1 m in
+`ml-lidar-lai-filter-ground` removes returns below `ground_filter.z_min` (1 m in
 `configs/preprocess.yaml`): keep = z ≥ z_min. A height cutoff is sufficient because the synthetic
 scenes have a flat ground at z = 0; real data need a terrain-following cut (§9.2). The filter is a
 function from heights to a keep mask (`preprocessing/ground_filter.py`), so another filter can take
@@ -159,7 +159,7 @@ z_min = 1 m, bin 0 holds the leaf area between 1 and 2 m.
 
 ### 3.3 Sample generation
 
-`dl-lidar-lai-make-samples` cuts each stand into samples (`configs/samples.yaml :: samples`; keys
+`ml-lidar-lai-make-samples` cuts each stand into samples (`configs/samples.yaml :: samples`; keys
 and the sample file schema in docs/WORKFLOW.md §5):
 
 - Context window of 6 × 6 m (`context_size_xy`) with the 2 × 2 m footprint (`prediction_size_xy`)
@@ -207,7 +207,7 @@ that would push leaf area past the top bin or a return to or above `max_height_m
 and a sample that is already shifted is refused.
 
 The z-shift training data are a z-shift subset: a spec with `extends: <parent>` and a `zshift` block
-in `configs/datasets/<v>/<s>.yaml`, built by `dl-lidar-lai-subset build` (docs/DATA.md §5).
+in `configs/datasets/<v>/<s>.yaml`, built by `ml-lidar-lai-subset build` (docs/DATA.md §5).
 
 - Every footprint of the train and validation stands with a nominal height of at least
   `zshift.min_height_m` (25 m) gets one shifted copy, with Δz drawn per footprint from the set for
@@ -221,12 +221,12 @@ The transform changes elevation, not biology. A shifted column has no returns be
 and z_min + Δz, where a real stand of that height has stems and understory, and its crown
 architecture, occlusion, multiple-return statistics and beam divergence remain those of the shorter
 stand. The z-shift is therefore not part of the default recipe (`configs/augment.yaml ::
-zshift.enabled: false`). `dl-lidar-lai-augment-zshift` shifts every stand, test stands included,
+zshift.enabled: false`). `ml-lidar-lai-augment-zshift` shifts every stand, test stands included,
 into a separate folder (`--out`) outside the data versions; it does not build training data.
 
 ### 3.5 Random thinning
 
-`dl-lidar-lai-augment-thin` writes copies with 10, 20, 30, 40 and 50 % of the points removed at
+`ml-lidar-lai-augment-thin` writes copies with 10, 20, 30, 40 and 50 % of the points removed at
 random (`thinning.remove_percent_list`), seeded per file. The label is unchanged because leaf area
 does not depend on point density.
 
@@ -237,7 +237,7 @@ level (`runs/summary/new_foliage_max75_paper/thinning_reach.csv`, computed on `v
 
 ### 3.6 Yaw rotation
 
-`dl-lidar-lai-augment-rotate` writes copies rotated about the vertical axis by 90°, 180° and 270°
+`ml-lidar-lai-augment-rotate` writes copies rotated about the vertical axis by 90°, 180° and 270°
 (`rotate.angles_deg`). Only yaw is used, because pitch or roll would break the alignment of z with
 gravity on which the height bins rest. The points rotate about their centroid, and the footprint
 and context centers rotate with them. For multiples of 90° the square footprint maps onto an
@@ -299,9 +299,9 @@ L = weight_profile · L_profile + weight_total · L_total   (+ fuse_aux_weight �
 - Ratios train : val : test = 0.70 : 0.15 : 0.15 of the stands, drawn with seed 1337 (the sorted
   stand ids are shuffled, then cut).
 - The stand assignment of a subset is fixed in its spec (`configs/datasets/<v>/<s>.yaml`, drawn by
-  `dl-lidar-lai-subset draft`), and `dl-lidar-lai-subset build` writes the file lists
+  `ml-lidar-lai-subset draft`), and `ml-lidar-lai-subset build` writes the file lists
   `data/<v>/subsets/<s>/splits.json` (docs/DATA.md §3, §5). A z-shift subset keeps the stand
-  assignment and the test list of its parent. `dl-lidar-lai-make-splits` builds lists for sample
+  assignment and the test list of its parent. `ml-lidar-lai-make-splits` builds lists for sample
   folders outside `data/`.
 - The validation split selects the checkpoint (§10.3); the test split serves only the reported
   synthetic scores (§8.3).
@@ -503,7 +503,7 @@ split-list hashes, parameter count), and all models are scored by the same evalu
 ### 7.1 Random Forest
 
 A supervised reference on the hand-crafted descriptor (§6.3):
-`models/baselines.py :: RandomForestFeatureBaseline`, run by `dl-lidar-lai-baselines` with
+`models/baselines.py :: RandomForestFeatureBaseline`, run by `ml-lidar-lai-baselines` with
 `configs/baselines.yaml`.
 
 - Two scikit-learn `RandomForestRegressor`s: one for the total and one multi-output forest for the
@@ -563,7 +563,7 @@ applied.
 ### 7.3 Footprint-level gap-fraction inversion
 
 `models/baselines.py :: BeerLambertBaseline` (`--baseline beer_lambert` of
-`dl-lidar-lai-ecosense-evaluate`) inverts each footprint bin by bin from the canopy top down: for
+`ml-lidar-lai-ecosense-evaluate`) inverts each footprint bin by bin from the canopy top down: for
 each 2 m height bin of the 2 × 2 m footprint, the gap fraction is the share of the returns entering
 the bin from above that pass through it, and the bin's LAI is −ln(gap fraction) / k, with
 k = `G_theta_over_cos_theta` (1.0, horizontal leaves viewed at nadir). The lowest occupied bin is the
@@ -616,7 +616,7 @@ reference enters training; the calibration is the only adjustment to real data.
 
 ### 8.3 Synthetic test evaluation
 
-`dl-lidar-lai-evaluate` scores a checkpoint and `dl-lidar-lai-baselines` the Random Forest on the
+`ml-lidar-lai-evaluate` scores a checkpoint and `ml-lidar-lai-baselines` the Random Forest on the
 test list of the subset; both write the same outputs to `runs/<exp>/eval/` (Random Forest:
 `runs/<exp>/random_forest/eval/`).
 
@@ -690,7 +690,7 @@ Constraints that the code enforces:
 
 | Constraint | Enforced by | Section |
 |---|---|---|
-| `ground_filter.z_min` is a positive integer | `zmin_filter`, `dl-lidar-lai-filter-ground` (`ValueError`) | §3.2 |
+| `ground_filter.z_min` is a positive integer | `zmin_filter`, `ml-lidar-lai-filter-ground` (`ValueError`) | §3.2 |
 | Sample sizes are positive integers; context minus footprint is even; `max_height_m` is divisible by `prediction_size_z` | `SampleSpec` | §3.3 |
 | A z-shift moves points and label by whole bins | `preprocessing/zshift.py` | §3.4 |
 | Unknown `column_cap` keys are rejected | `column_cap_from_cfg` | §6.4 |
@@ -741,8 +741,8 @@ docs/WORKFLOW.md §8.3. Two consequences for the design:
 ### 10.4 Sample storage
 
 Every stage reads and writes one NPZ file per sample. For training, each split of a subset can be
-packed into one Zarr store (`data.storage: zarr`; built by `dl-lidar-lai-subset build --pack` or
-`dl-lidar-lai-pack-zarr`): the points in a CSR layout (one point array and per-sample offsets), the
+packed into one Zarr store (`data.storage: zarr`; built by `ml-lidar-lai-subset build --pack` or
+`ml-lidar-lai-pack-zarr`): the points in a CSR layout (one point array and per-sample offsets), the
 per-sample fields as chunked arrays, Blosc compression (zstd, level 3, byte shuffle). One store per
 split gives near-constant random access with a few files, works with any shuffling and with
 `DistributedSampler`, and needs no shard scheduler. Sharded formats such as WebDataset read shards

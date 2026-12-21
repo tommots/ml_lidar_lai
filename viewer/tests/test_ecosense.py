@@ -404,7 +404,7 @@ def test_window_bit_exact() -> None:
         return
     full = np.memmap(hdr.path, dtype=hdr.dtype, mode="r", offset=hdr.offset,
                      shape=(hdr.height, hdr.width))      # a memory-mapped read of the whole raster
-    from dl_lidar_lai.validation.dtm import DTM
+    from ml_lidar_lai.validation.dtm import DTM
     dtm = DTM(values=full, x_origin=hdr.x_origin, y_origin=hdr.y_origin, pixel_size_x=hdr.px,
               pixel_size_y=hdr.py, crs=hdr.crs, path=hdr.path)
     rng = np.random.default_rng(0)
@@ -416,7 +416,7 @@ def test_window_bit_exact() -> None:
                                                        w.col0:w.col0 + w.values.shape[1]]))
         X = st.easting + rng.uniform(-14, 14, 200_000)
         Y = st.northing + rng.uniform(-14, 14, 200_000)
-        from dl_lidar_lai.validation.dtm import transform_xy
+        from ml_lidar_lai.validation.dtm import transform_xy
         xd, yd = transform_xy(X, Y, est.cubes_crs(), hdr.crs)
         a, b = st.window.sample(xd, yd), dtm.sample(xd, yd)
         n_diff += int((~((a == b) | (np.isnan(a) & np.isnan(b))) | (not same)).sum())
@@ -558,7 +558,7 @@ ZSHIFT_SUBSETS = {"v2_foliage_max75": ("v2", "foliage_max75_zshift", "foliage_ma
 
 def zshift_text(ds: str) -> str:
     """The provenance 'training_data' of an ECOSENSE layer of a z-shift model of key ``ds``."""
-    if SYNTHETIC_DATA != REPO / "data":      # DL_LIDAR_LAI_DATA_ROOT elsewhere: absolute paths
+    if SYNTHETIC_DATA != REPO / "data":      # ML_LIDAR_LAI_DATA_ROOT elsewhere: absolute paths
         return f"{ZSHIFT_DATA[ds].subset_dir} (the z-shift version of {DATASETS[ds][0].subset_dir})"
     v, z, b = ZSHIFT_SUBSETS[ds]
     return f"data/{v}/subsets/{z} (the z-shift version of data/{v}/subsets/{b})"

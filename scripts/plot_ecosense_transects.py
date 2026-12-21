@@ -117,7 +117,7 @@ REF_COL = "HDHP_sub"
 
 @lru_cache(maxsize=1)
 def _eco_cfg() -> dict:
-    from dl_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.utils.config import load_config
     return load_config(str(ECO_CFG))
 
 # Sample lattice of configs/ecosense.yaml: 11 x 11 footprints of 2 m tiling [-11, 11)
@@ -225,7 +225,7 @@ def slab_points(lt: str, date: str, slab: Slab, g: np.ndarray) -> dict:
     """Returns of the slab: u (m along the transect from the trap), height above their
     footprint's g, rgb in [0, 1], and depth (distance from the viewer, larger = farther)."""
     import laspy
-    from dl_lidar_lai.validation.ecosense import cube_path
+    from ml_lidar_lai.validation.ecosense import cube_path
     las = laspy.read(str(cube_path(_eco_cfg(), lt, date)))
     E, N = trap_origin(lt)
     x = las.x.scaled_array() - E

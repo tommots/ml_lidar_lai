@@ -42,7 +42,7 @@ data/<v>/
 │   ├── stands.csv                  copy of configs/datasets/<v>/stands.csv
 │   ├── files.sha256                size and sha256 of every payload file
 │   ├── records.sha256              size, sha256 and class of every other record
-│   ├── paired_stands.json          mesh and point-cloud file of each stand (dl-lidar-lai-check-data)
+│   ├── paired_stands.json          mesh and point-cloud file of each stand (ml-lidar-lai-check-data)
 │   ├── discovery_problems.json     pairing problems of the version's stands (an empty list)
 │   ├── v2_scans.json               v2: the scan run of each stand
 │   └── regeneration_oracle.tsv.gz  v1: the files the version does not store (§4.3)
@@ -66,11 +66,11 @@ points removed, and `__zshift+<D>m` the vertical shift in meters.
 
 | Kind | Per-stand files | Written by | v1 files (GB) | v2 files (GB) |
 |---|---|---|---|---|
-| `filtered_pc` | `combined_points_classified_zmin1m.las` | `dl-lidar-lai-filter-ground` | 73 (11.1) | 73 (8.7) |
-| `voxels_1m` | `<stand>.zarr`, `<stand>_voxel_meta.json` | `dl-lidar-lai-voxelize` | 1,189 (1.9) | 1,132 (1.5) |
-| `samples` | `<footprint>.npz`, `_records.jsonl` | `dl-lidar-lai-make-samples` | 7,573 (15.0) | 7,573 (11.7) |
-| `samples_rotated` | `<footprint>__rot<AAA>.npz` | `dl-lidar-lai-augment-rotate` | not stored | 22,719 (35.7) |
-| `samples_thinned` | `<footprint>__thin-<PP>pct.npz` | `dl-lidar-lai-augment-thin` | not stored | 37,865 (45.3) |
+| `filtered_pc` | `combined_points_classified_zmin1m.las` | `ml-lidar-lai-filter-ground` | 73 (11.1) | 73 (8.7) |
+| `voxels_1m` | `<stand>.zarr`, `<stand>_voxel_meta.json` | `ml-lidar-lai-voxelize` | 1,189 (1.9) | 1,132 (1.5) |
+| `samples` | `<footprint>.npz`, `_records.jsonl` | `ml-lidar-lai-make-samples` | 7,573 (15.0) | 7,573 (11.7) |
+| `samples_rotated` | `<footprint>__rot<AAA>.npz` | `ml-lidar-lai-augment-rotate` | not stored | 22,719 (35.7) |
+| `samples_thinned` | `<footprint>__thin-<PP>pct.npz` | `ml-lidar-lai-augment-thin` | not stored | 37,865 (45.3) |
 | `samples_zshift` | `<footprint>__zshift+<D>m.npz` | z-shift subset build (§5.4) | not stored | 2,891 (4.8) |
 | `samples_zshift_rotated` | `<footprint>__zshift+<D>m__rot<AAA>.npz` | z-shift subset build | not stored | 8,673 (14.5) |
 | `samples_zshift_thinned` | `<footprint>__zshift+<D>m__thin-<PP>pct.npz` | z-shift subset build | not stored | 14,455 (18.5) |
@@ -138,8 +138,8 @@ configs/datasets/
     ├── <s>.index_order.txt.gz       stored row order of the subset's index (index.order: legacy)
     └── regeneration_oracle.tsv.gz   v1: copy of the regeneration oracle (§4.3)
 configs/env/
-├── dl_lidar_lai.linux-64.explicit.txt   conda explicit lock (§3.5)
-└── dl_lidar_lai.pip.txt                 pip lock
+├── ml_lidar_lai.linux-64.explicit.txt   conda explicit lock (§3.5)
+└── ml_lidar_lai.pip.txt                 pip lock
 ```
 
 The loaders are strict: an unknown or missing key is an error, never a default.
@@ -233,13 +233,13 @@ file matches its listed sha256 only in the pinned environment. `contract.env` na
 pins their sha256. To rebuild that environment:
 
 ```bash
-conda create --name dl_lidar_lai --file configs/env/dl_lidar_lai.linux-64.explicit.txt
+conda create --name ml_lidar_lai --file configs/env/dl_lidar_lai.linux-64.explicit.txt
 conda activate ml_lidar_lai
 pip install -r <(grep -v '^dl-lidar-lai==' configs/env/dl_lidar_lai.pip.txt)
 pip install -e .
 ```
 
-The pip lock lists the project itself (`dl-lidar-lai==0.1.0`), which is installed in editable mode instead. Every
+The pip lock lists the project itself (`ml-lidar-lai==0.1.0`), which is installed in editable mode instead. Every
 stage run, subset build, pack and restore compares the running versions with the pins of `VERSION.json` and
 refuses a difference unless `--allow-env-drift` is given. The drift is then recorded in the append log. A restore
 of a version with a content record (§6) records the drift without refusing it, because it checks every file by its
@@ -327,7 +327,7 @@ moves a frozen version to `built` (§5.7). No command sets `frozen`. `v1` is bui
   refused at once.
 * **Permissions.** Published files are read-only (0444). New folders get 0755, keeping a setgid bit inherited from
   the parent, so the folders of `data/v1` and `data/v2` are 2755. A version without owner write permission on its
-  folders is sealed: every writer refuses it before the first write, and `dl-lidar-lai-subset` exits with code 3.
+  folders is sealed: every writer refuses it before the first write, and `ml-lidar-lai-subset` exits with code 3.
 
 ### 4.6 Checking a copy by hand
 
@@ -350,7 +350,7 @@ print(len(f), hashlib.sha256('\n'.join(f).encode()).hexdigest())" subsets/<s>/sp
 
 ### 5.1 The subset tool
 
-`dl-lidar-lai-subset` creates versions and builds, verifies, recovers and restores their data.
+`ml-lidar-lai-subset` creates versions and builds, verifies, recovers and restores their data.
 
 | Subcommand | Purpose |
 |---|---|
@@ -384,7 +384,7 @@ Every subcommand takes `--version`. `build`, `verify` and `draft` also need `--s
    records the change from `draft` to `built`:
 
    ```bash
-   dl-lidar-lai-subset version-init --version <v>
+   ml-lidar-lai-subset version-init --version <v>
    ```
 
    If it stops before `VERSION.json` exists, the folder holds no payload and a second run is refused. Remove the
@@ -394,29 +394,29 @@ Every subcommand takes `--version`. `build`, `verify` and `draft` also need `--s
 
 | Output | Command | Config | Contract settings applied | Described in |
 |---|---|---|---|---|
-| `checks/paired_stands.json` | `dl-lidar-lai-check-data` | `configs/data.yaml` | `mesh_root`, `scan_root` | `docs/WORKFLOW.md` §2 |
-| `filtered_pc/` | `dl-lidar-lai-filter-ground` | `configs/preprocess.yaml` | `ground_filter`, roots | `docs/WORKFLOW.md` §3 |
-| `voxels_1m/` | `dl-lidar-lai-voxelize` | `configs/preprocess.yaml` | `voxelize`, `ground_filter`, roots | `docs/WORKFLOW.md` §4 |
-| `samples/` | `dl-lidar-lai-make-samples` | `configs/samples.yaml` | `samples`, `ground_filter` | `docs/WORKFLOW.md` §5 |
-| `samples_thinned/` | `dl-lidar-lai-augment-thin` (`thinning.enabled: true`) | `configs/augment.yaml` | `thinning`, `seed` | `docs/WORKFLOW.md` §6.2 |
-| `samples_rotated/` | `dl-lidar-lai-augment-rotate` (`rotate.enabled: true`) | `configs/augment.yaml` | `rotate` | `docs/WORKFLOW.md` §6.3 |
-| `samples_zshift*/` | `dl-lidar-lai-subset build` of a z-shift subset | subset spec | `zshift` | §5.4, `docs/WORKFLOW.md` §6.1 |
+| `checks/paired_stands.json` | `ml-lidar-lai-check-data` | `configs/data.yaml` | `mesh_root`, `scan_root` | `docs/WORKFLOW.md` §2 |
+| `filtered_pc/` | `ml-lidar-lai-filter-ground` | `configs/preprocess.yaml` | `ground_filter`, roots | `docs/WORKFLOW.md` §3 |
+| `voxels_1m/` | `ml-lidar-lai-voxelize` | `configs/preprocess.yaml` | `voxelize`, `ground_filter`, roots | `docs/WORKFLOW.md` §4 |
+| `samples/` | `ml-lidar-lai-make-samples` | `configs/samples.yaml` | `samples`, `ground_filter` | `docs/WORKFLOW.md` §5 |
+| `samples_thinned/` | `ml-lidar-lai-augment-thin` (`thinning.enabled: true`) | `configs/augment.yaml` | `thinning`, `seed` | `docs/WORKFLOW.md` §6.2 |
+| `samples_rotated/` | `ml-lidar-lai-augment-rotate` (`rotate.enabled: true`) | `configs/augment.yaml` | `rotate` | `docs/WORKFLOW.md` §6.3 |
+| `samples_zshift*/` | `ml-lidar-lai-subset build` of a z-shift subset | subset spec | `zshift` | §5.4, `docs/WORKFLOW.md` §6.1 |
 
 A stage writes only into an initialized version and takes its settings, `mesh_root` and `scan_root` from the
 version contract (`docs/WORKFLOW.md` §1.3; the shared options `--stands`, `--allow-env-drift` and `--specs-root`:
 `docs/WORKFLOW.md` §1.4). The scan run of each stand comes from the `scan_dir` column of the stands table. Each run
 holds the version lock, updates the version records and appends an event to `VERSION.json`. A finished stand is
 skipped, so an interrupted stage resumes when it is run again.
-`dl-lidar-lai-augment-zshift` writes only into a new folder outside every data root (`--out`). It is not used to
+`ml-lidar-lai-augment-zshift` writes only into a new folder outside every data root (`--out`). It is not used to
 fill a version.
 
 ### 5.3 A rule subset
 
 ```bash
-dl-lidar-lai-subset draft  --version <v> --subset <s> --rule 'foliage_pct <= 75' --label '<text>' --write
-dl-lidar-lai-subset build  --version <v> --subset <s> --dry-run
-dl-lidar-lai-subset build  --version <v> --subset <s> --pack
-dl-lidar-lai-subset verify --version <v> --subset <s> --stores
+ml-lidar-lai-subset draft  --version <v> --subset <s> --rule 'foliage_pct <= 75' --label '<text>' --write
+ml-lidar-lai-subset build  --version <v> --subset <s> --dry-run
+ml-lidar-lai-subset build  --version <v> --subset <s> --pack
+ml-lidar-lai-subset verify --version <v> --subset <s> --stores
 ```
 
 * `draft` selects the stands with the rule and draws the assignment: the sorted ids are shuffled with
@@ -447,9 +447,9 @@ footprints. The transform is described in `docs/WORKFLOW.md` §6.1 and its ratio
 `docs/DESIGN.md` §3.4.
 
 ```bash
-dl-lidar-lai-subset draft --version <v> --subset <s>_zshift --extends <s> --label '<text>' \
+ml-lidar-lai-subset draft --version <v> --subset <s>_zshift --extends <s> --label '<text>' \
     --min-height 25 --shift-sets '25:4,6,8;30:2,4,6' --probe-shifts 10,12 --write
-dl-lidar-lai-subset build --version <v> --subset <s>_zshift --pack
+ml-lidar-lai-subset build --version <v> --subset <s>_zshift --pack
 ```
 
 * `draft --extends` needs `--min-height`, `--shift-sets` (`'H:d1,d2;H2:...'`, shifts in meters per nominal stand
@@ -487,7 +487,7 @@ copy `configs/datasets` to a scratch folder, place `DIR/<s>.yaml` there as `<v>/
 with a stored index order, also `DIR/<s>.index_order.txt.gz`) and run:
 
 ```bash
-dl-lidar-lai-subset verify --version <v> --subset <s> --subset-dir DIR --specs-root <scratch copy>
+ml-lidar-lai-subset verify --version <v> --subset <s> --subset-dir DIR --specs-root <scratch copy>
 ```
 
 A z-shift subset whose planned files are not all in the base cannot be built with `--out`.
@@ -501,8 +501,8 @@ records that do not match the tree, and refuses if it finds one. While it runs i
 temporary files are removed and its published outputs adopted. There is no rollback.
 
 ```bash
-dl-lidar-lai-subset recover --version <v>                  # journal, leftovers, record problems, unrecorded files
-dl-lidar-lai-subset recover --version <v> --remove-temps   # also remove temporary files of dead builders
+ml-lidar-lai-subset recover --version <v>                  # journal, leftovers, record problems, unrecorded files
+ml-lidar-lai-subset recover --version <v> --remove-temps   # also remove temporary files of dead builders
 ```
 
 `recover` lists unrecorded files and never deletes them. It removes the journal once the records equal the tree
@@ -515,7 +515,7 @@ until both are cleared. A re-run produces the same bytes, so first find the caus
 of the original code and environment, so a changed environment or changed code is the likely one. Clearing the
 files is a manual step:
 
-1. Run `dl-lidar-lai-subset recover --version <v>`. It prints the journal (`key`, `cmd`, `started`) and every
+1. Run `ml-lidar-lai-subset recover --version <v>`. It prints the journal (`key`, `cmd`, `started`) and every
    unrecorded file.
 2. Select only the files that are planned outputs of the failed build. These are files of the kind and stands
    named in `cmd`, or files of the z-shift plan for `subset build`. Each must also have a modification time later
@@ -526,8 +526,8 @@ files is a manual step:
 ### 5.7 Frozen versions and the derived copies of v1
 
 ```bash
-dl-lidar-lai-subset version-unfreeze --version <v>                          # dry run: what it would write, blockers
-dl-lidar-lai-subset version-unfreeze --version <v> --apply --reason '<text>'
+ml-lidar-lai-subset version-unfreeze --version <v>                          # dry run: what it would write, blockers
+ml-lidar-lai-subset version-unfreeze --version <v> --apply --reason '<text>'
 ```
 
 `version-unfreeze` moves a frozen version to `built`. It writes no payload and no checks file, and the integrity pins
@@ -538,7 +538,7 @@ same command again. Until then every writer refuses the version. The version's s
 
 `v1` stores only its original kinds (§4.3). Its derived copies are regenerated as follows:
 
-* Rotated and thinned copies: `dl-lidar-lai-augment-rotate` and `dl-lidar-lai-augment-thin` with
+* Rotated and thinned copies: `ml-lidar-lai-augment-rotate` and `ml-lidar-lai-augment-thin` with
   `dataset: {version: v1}` and `--stands` for the stands needed.
 * Shifted copies with their thinned, rotated and probe copies: build a new z-shift subset with the same `zshift`
   block as `v1/foliage_max75_zshift`. It plans the same file names. Its parent's rotated and thinned copies must
@@ -552,16 +552,16 @@ be packed (§7).
 A scratch version tests other stage settings or stands without touching `v1` or `v2`. `configs/data.yaml` names
 `dataset.version: scratch`, which has no spec in git.
 
-1. `export DL_LIDAR_LAI_DATA_ROOT=<scratch>/data DL_LIDAR_LAI_SPECS_ROOT=<scratch>/specs`, both outside the
+1. `export ML_LIDAR_LAI_DATA_ROOT=<scratch>/data ML_LIDAR_LAI_SPECS_ROOT=<scratch>/specs`, both outside the
    repository's `data/` and `configs/datasets/`.
-2. Copy `configs/datasets/v2.yaml` to `$DL_LIDAR_LAI_SPECS_ROOT/scratch.yaml`. Set `version: scratch`, a new
+2. Copy `configs/datasets/v2.yaml` to `$ML_LIDAR_LAI_SPECS_ROOT/scratch.yaml`. Set `version: scratch`, a new
    `label`, `lifecycle: draft` and `subsets: []`, and delete `integrity` and `legacy_roots`.
    `contract.upstream.mesh_root` and `scan_root` are the roots the stages read (a stage config that sets them
    must set the same values). Settings
    changed under `contract.stages` must also be changed, or left unset, in the stage configs.
-3. Write `$DL_LIDAR_LAI_SPECS_ROOT/scratch/stands.csv` with the header of `configs/datasets/v2/stands.csv`, one
+3. Write `$ML_LIDAR_LAI_SPECS_ROOT/scratch/stands.csv` with the header of `configs/datasets/v2/stands.csv`, one
    row per stand, sorted by `stand_id`. Pin its `sha256` and row count `n` under `stands:` in the spec.
-4. Run `dl-lidar-lai-subset version-init --version scratch`, then the stages (§5.2) and subset builds.
+4. Run `ml-lidar-lai-subset version-init --version scratch`, then the stages (§5.2) and subset builds.
 
 ### 5.9 Driver scripts
 
@@ -569,8 +569,8 @@ A scratch version tests other stage settings or stands without touching `v1` or 
 |---|---|
 | `scripts/build_v2_datasets.sh` | Verify every built `v2` subset and build every draft one, in the order of the version spec. Options `--dry-run`, `--smoke`. Environment variables `SUBSETS`, `ZSHIFT` (0 skips z-shift subsets), `PACK` (default 1), `OUT`. Logs to `logs/v2_datasets/`. |
 | `scripts/build_zshift_dataset.sh` | Verify or build one z-shift subset: `DATA_VERSION` (default `v2`), `DATA_SUBSET` (default `foliage_max75_zshift`), `PACK` (default 1), `OUT` (a rehearsal folder, §5.5), `PY`, `--dry-run`, `--smoke`. Logs to `LOG_DIR` (default `logs/build_zshift/`): `build_zshift_<UTC time>.log` and `build_zshift_latest.log`. |
-| `scripts/make_zshift_dataset.py` | `plan`: the plan of a z-shift subset, written to `--out` or compared with its `zshift_plan.csv` (`--check`); writes nothing under `data/`. `compute`: computes the files of an explicit plan CSV into the version base under the version lock. `dl-lidar-lai-subset build` runs both steps. |
-| `scripts/v2_datasets.py` | Read-only checks of `v2`: `show` (stands per split and scan run of each stand), `scans` (the scans of a subset are complete), `configs` (the build configurations in `configs/generated/v2/` agree with the specs), `verify` (runs `dl-lidar-lai-subset verify`), `done` (the subset is built from its current spec). |
+| `scripts/make_zshift_dataset.py` | `plan`: the plan of a z-shift subset, written to `--out` or compared with its `zshift_plan.csv` (`--check`); writes nothing under `data/`. `compute`: computes the files of an explicit plan CSV into the version base under the version lock. `ml-lidar-lai-subset build` runs both steps. |
+| `scripts/v2_datasets.py` | Read-only checks of `v2`: `show` (stands per split and scan run of each stand), `scans` (the scans of a subset are complete), `configs` (the build configurations in `configs/generated/v2/` agree with the specs), `verify` (runs `ml-lidar-lai-subset verify`), `done` (the subset is built from its current spec). |
 
 With `--smoke`, the two shell scripts run on a scratch copy given by `SMOKE_DATA_ROOT` and `SMOKE_SPECS_ROOT`
 (§8.3). Ctrl-C or `kill <driver pid>` stops the builder's process group; running the same command again resumes.
@@ -591,11 +591,11 @@ The derived files are regenerated from the originals with the package, on any pl
 (§3.5) reproduces them byte for byte:
 
 ```bash
-dl-lidar-lai-subset restore --version v2 --root <copy>/data                      # dry run: missing, problems
-dl-lidar-lai-subset restore --version v2 --root <copy>/data --check-present 20   # read-only sample check
-dl-lidar-lai-subset restore --version v2 --root <copy>/data --apply --workers 16
-dl-lidar-lai-subset verify  --version v2 --subset <s> --root <copy>/data         # each subset
-dl-lidar-lai-subset build   --version v2 --subset <s> --root <copy>/data --pack  # stores of a built subset
+ml-lidar-lai-subset restore --version v2 --root <copy>/data                      # dry run: missing, problems
+ml-lidar-lai-subset restore --version v2 --root <copy>/data --check-present 20   # read-only sample check
+ml-lidar-lai-subset restore --version v2 --root <copy>/data --apply --workers 16
+ml-lidar-lai-subset verify  --version v2 --subset <s> --root <copy>/data         # each subset
+ml-lidar-lai-subset build   --version v2 --subset <s> --root <copy>/data --pack  # stores of a built subset
 ```
 
 * **What is restored.** The files of `samples_rotated`, `samples_thinned`, `samples_zshift`, `samples_zshift_probe`,
@@ -605,7 +605,7 @@ dl-lidar-lai-subset build   --version v2 --subset <s> --root <copy>/data --pack 
   never restored. The thinning seed of each file comes from the version's stage seed. The NPZ writer produces
   deterministic bytes, so equal arrays give equal files.
 * **Acceptance.** A regenerated file is published if its bytes have the listed size and sha256 (level `bytes`), or,
-  when they differ, if its arrays match its fingerprint in `checks/content.jsonl.gz` (`dl_lidar_lai.data.content`):
+  when they differ, if its arrays match its fingerprint in `checks/content.jsonl.gz` (`ml_lidar_lai.data.content`):
   level `content` for the same arrays in other compressed bytes, level `equivalent` for the same names, dtypes,
   shapes and integer and string arrays with every float value, minimum, maximum and weighted sum within a relative
   2^-20 of the recorded one (about eight float32 rounding steps). This bounds the changes a regeneration on another
@@ -616,7 +616,7 @@ dl-lidar-lai-subset build   --version v2 --subset <s> --root <copy>/data --pack 
   `checks/restored_by_content.tsv` keeps its listed and new size and sha256, its level and its largest relative
   deviation, and the integrity block of the version spec in the specs root follows the new pins. With only `bytes`
   the checks files stay unchanged.
-* **Content record.** `dl-lidar-lai-subset record-content --version V` writes `checks/content.jsonl.gz` once, from
+* **Content record.** `ml-lidar-lai-subset record-content --version V` writes `checks/content.jsonl.gz` once, from
   the complete version: one line per listed derived file with its size, sha256, content hash and per array the
   dtype, shape and the exact hash, the values or the statistics (v2: 88,203 files). A copy without it restores
   only byte-identical files.
@@ -656,9 +656,9 @@ the NPZ files in the same order. The choice of backend is explained in `docs/DES
 * **Records.** `store_info.json` is a record in `checks/records.sha256`. The files inside a store are in neither
   checks file. They are covered by `content_sha256` and re-hashed by `verify --stores`.
 
-Packing runs through `dl-lidar-lai-subset build --pack` (a newly built subset, or a built one without a `zarr/`
-folder) or through `dl-lidar-lai-pack-zarr --config <config with dataset: {version, subset}>`. Both hold the version
-lock and record the new sidecars. `dl-lidar-lai-pack-zarr --out DIR` writes a verification copy into a new folder
+Packing runs through `ml-lidar-lai-subset build --pack` (a newly built subset, or a built one without a `zarr/`
+folder) or through `ml-lidar-lai-pack-zarr --config <config with dataset: {version, subset}>`. Both hold the version
+lock and record the new sidecars. `ml-lidar-lai-pack-zarr --out DIR` writes a verification copy into a new folder
 outside every data root. The packer options are described in `docs/WORKFLOW.md` §9.
 
 | Subset | Stores | GB |
@@ -677,8 +677,8 @@ The `v1` subsets have no stores.
 
 | Root | Resolution order |
 |---|---|
-| Data root | `dataset.root` in the config (`--root` for `dl-lidar-lai-subset`), else `$DL_LIDAR_LAI_DATA_ROOT`, else `<repo>/data` |
-| Specs root | `--specs-root`, else `$DL_LIDAR_LAI_SPECS_ROOT`, else `<repo>/configs/datasets` |
+| Data root | `dataset.root` in the config (`--root` for `ml-lidar-lai-subset`), else `$ML_LIDAR_LAI_DATA_ROOT`, else `<repo>/data` |
+| Specs root | `--specs-root`, else `$ML_LIDAR_LAI_SPECS_ROOT`, else `<repo>/configs/datasets` |
 
 A version is `<data root>/<v>/`, and its spec is `<specs root>/<v>.yaml`. A data root and its specs root belong
 together: a builder checks that the spec files agree with `VERSION.json`.
@@ -700,21 +700,21 @@ training, evaluation or baseline run reads `data/<v>/subsets/<s>/splits.json`, o
 `data/<v>/`. A config may also carry `dataset_definition.lists` (list pins) and
 `dataset_definition.subset_spec_sha256`. The run checks them against the data it resolved, so that a different
 data root cannot pass with other data. A config without `dataset` and with an `output_root` outside the layout
-keeps its literal paths, and its lists are not checked. `dl-lidar-lai-make-splits` serves such folders and refuses
+keeps its literal paths, and its lists are not checked. `ml-lidar-lai-make-splits` serves such folders and refuses
 the layout (`docs/WORKFLOW.md` §7).
 
 ### 8.3 Smoke and test runs
 
-A run with `DL_LIDAR_LAI_SMOKE=1` (or `true`, `yes`), and any run under pytest, is a smoke run. A smoke run refuses
+A run with `ML_LIDAR_LAI_SMOKE=1` (or `true`, `yes`), and any run under pytest, is a smoke run. A smoke run refuses
 to write into the repository data root and into the specs in git. Point it at scratch copies with
-`DL_LIDAR_LAI_DATA_ROOT` and `DL_LIDAR_LAI_SPECS_ROOT`. The driver scripts' `--smoke` mode exports these variables
+`ML_LIDAR_LAI_DATA_ROOT` and `ML_LIDAR_LAI_SPECS_ROOT`. The driver scripts' `--smoke` mode exports these variables
 from `SMOKE_DATA_ROOT` and `SMOKE_SPECS_ROOT`.
 
 ### 8.4 Archived run configs
 
 The archived configs in `runs/<exp>/config_resolved.yaml` and in `configs/generated/` name their data by an
 `output_root` folder name. The loaders map these names, read-only, to a version and subset
-(`dl_lidar_lai.data.layout.map_legacy_path`). Lists, indexes and stores map into the subset folder, per-stand files
+(`ml_lidar_lai.data.layout.map_legacy_path`). Lists, indexes and stores map into the subset folder, per-stand files
 into the version's kind folders, and other record files into `_internal/records/<name>/`. Writers refuse these
 names.
 
@@ -783,7 +783,7 @@ same samples.
 The sample folders are derived from the cubes, the coordinates and the DTM. A copy can therefore hold the cubes, the
 coordinates, the DTM, the reference CSVs and the records of the two sample folders
 (`files.sha256`, `records.sha256`, `env.json` and the indexes) without the samples, and restore them with
-`dl-lidar-lai-ecosense-restore` (docs/WORKFLOW.md §13.10).
+`ml-lidar-lai-ecosense-restore` (docs/WORKFLOW.md §13.10).
 
 The headers of the cubes and the DTM declare EPSG:32632 (WGS 84 / UTM 32N). The configuration treats the cubes
 as EPSG:25832 (ETRS89 / UTM 32N, `ecosense.cubes_crs`), and the stored samples carry the positions in it

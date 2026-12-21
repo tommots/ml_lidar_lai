@@ -1,6 +1,6 @@
 """Unfreezing a version and the regeneration-oracle rules of a built version with frozen subsets (as v1).
 
-``dl-lidar-lai-subset version-unfreeze`` moves a frozen version to 'built'; its frozen subsets stay frozen. The
+``ml-lidar-lai-subset version-unfreeze`` moves a frozen version to 'built'; its frozen subsets stay frozen. The
 regeneration-oracle rules then depend on whether the version has an oracle, not on its lifecycle: a frozen subset's
 entries may stay absent, a new subset refuses absent oracle entries (naming the stage that regenerates them), a
 regenerated oracle file must match its row, a file outside the oracle is new payload, and pack-zarr gives a frozen
@@ -29,10 +29,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_build_safety import _freeze, _rerecord, _rewrite_version, _stage, _vj, _vref, _zs_files  # noqa: E402
 from test_build_subset import common, draft_base, run, version, write_child  # noqa: E402,F401
 
-from dl_lidar_lai.cli import subset as SUB  # noqa: E402
-from dl_lidar_lai.data import build as B  # noqa: E402
-from dl_lidar_lai.data import layout as L  # noqa: E402
-from dl_lidar_lai.data import specs as S  # noqa: E402
+from ml_lidar_lai.cli import subset as SUB  # noqa: E402
+from ml_lidar_lai.data import build as B  # noqa: E402
+from ml_lidar_lai.data import layout as L  # noqa: E402
+from ml_lidar_lai.data import specs as S  # noqa: E402
 
 DERIVED = ("samples_rotated", "samples_thinned")
 
@@ -137,7 +137,7 @@ def _unfreeze(v, *extra: str) -> int:
 
 
 def _pack(v, tmp_path: Path, monkeypatch, subset: str, *splits: str) -> int:
-    from dl_lidar_lai.cli import pack_zarr as PZ
+    from ml_lidar_lai.cli import pack_zarr as PZ
 
     cfg = tmp_path / f"pack_{subset}.yaml"
     cfg.write_text(yaml.safe_dump({"dataset": {"version": "vt", "subset": subset, "root": str(v["root"])}}))
@@ -297,7 +297,7 @@ def test_a_new_subset_refuses_absent_oracle_files_and_builds_once_they_are_regen
         rep = tmp_path / "r.json"
         assert run("build", *common(v), "--subset", "new1", "--report", str(rep), *extra) == 3
         err = json.loads(rep.read_text())["error"]
-        for word in ("samples_rotated", "samples_thinned", "dl-lidar-lai-augment-rotate", "dl-lidar-lai-augment-thin",
+        for word in ("samples_rotated", "samples_thinned", "ml-lidar-lai-augment-rotate", "ml-lidar-lai-augment-thin",
                      g["stand"], "regeneration oracle", "nothing was written"):
             assert word in err
     assert _snapshot(v["root"]) == before and not ref.subset_dir.exists()
@@ -326,7 +326,7 @@ def test_a_zshift_child_of_a_frozen_parent_refuses_its_parents_oracle_gaps(versi
     rep = tmp_path / "r.json"
     assert run("build", *common(v), "--subset", "gen1_zs", "--workers", "1", "--report", str(rep)) == 3
     err = json.loads(rep.read_text())["error"]
-    assert "samples_rotated" in err and "dl-lidar-lai-augment-rotate" in err and g["stand"] in err
+    assert "samples_rotated" in err and "ml-lidar-lai-augment-rotate" in err and g["stand"] in err
     assert _snapshot(v["root"]) == before and _zs_files(v["vd"]) == []     # no z-shift file computed
     # once the parent's entries exist: built; its z-shift copies are not in the oracle, so new payload as in v2
     assert _regenerate(v, tmp_path, monkeypatch, g["stand"]) == [0, 0]
@@ -360,7 +360,7 @@ def test_regenerated_oracle_files_must_match_their_row_in_a_built_version(versio
 def test_zshift_files_of_the_oracle_are_computed_by_the_build_and_must_match_their_row(version, tmp_path, tamper):
     import shutil
 
-    from dl_lidar_lai.preprocessing import zshift as Z
+    from ml_lidar_lai.preprocessing import zshift as Z
 
     v = version
     draft_base(v, "p")
@@ -419,7 +419,7 @@ def test_existing_payload_is_never_rewritten_in_a_built_version_with_an_oracle(v
 # pack-zarr: a frozen subset of a built version gets new stores only, once every entry exists
 # --------------------------------------------------------------------------------------------------------------------
 def test_pack_gives_a_frozen_subset_new_stores_only(version, tmp_path, monkeypatch):
-    from dl_lidar_lai.data import pack_zarr as P
+    from ml_lidar_lai.data import pack_zarr as P
 
     v = version
     g = _v1_like(v)

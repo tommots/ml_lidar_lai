@@ -64,7 +64,7 @@ for _p in (REPO / "src", Path(__file__).resolve().parent):
         sys.path.insert(0, str(_p))
 
 import plot_grove_meshes as G                  # noqa: E402  (FIG_W, INK, MUTED, FS_MARK, FS_ROW)
-from dl_lidar_lai.cli.ecosense_evaluate import _resolve_exclude_dates  # noqa: E402
+from ml_lidar_lai.cli.ecosense_evaluate import _resolve_exclude_dates  # noqa: E402
 
 import matplotlib                              # noqa: E402
 matplotlib.use("Agg")

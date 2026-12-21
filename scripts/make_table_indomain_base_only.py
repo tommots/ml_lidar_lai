@@ -30,7 +30,7 @@ Outputs  (runs/summary/<dataset>_paper/)
     table_synthetic_base_only.tex    booktabs LaTeX for the appendix
 
 Metric definitions are imported from the project's own
-``dl_lidar_lai.training.metrics.regression_summary`` rather than reimplemented,
+``ml_lidar_lai.training.metrics.regression_summary`` rather than reimplemented,
 so they cannot drift from the numbers the pipeline reports:
     R2_1to1 = 'r2'      coefficient of determination about the 1:1 line
     R2_fit  = 'fit_r2'  R2 of the OLS fit (= squared Pearson correlation)
@@ -65,7 +65,7 @@ REPO = Path(__file__).resolve().parents[1]
 RUNS = REPO / "runs"
 sys.path.insert(0, str(REPO / "src"))
 
-from dl_lidar_lai.training.metrics import regression_summary  # noqa: E402
+from ml_lidar_lai.training.metrics import regression_summary  # noqa: E402
 
 # experiment suffix -> display label, matching scripts/plot_paper_figures.py
 # In the paper's model order, as tab:synthetic

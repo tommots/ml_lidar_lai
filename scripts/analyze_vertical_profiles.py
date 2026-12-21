@@ -24,7 +24,7 @@ Per model (exp16 siblings, exp18 models) and per (trap, date) of the 24 litter t
     above_cap_share, above_cap_max
                                 predicted LAI above the LAI cap's top bin (highest bin
                                 with >= 3 returns in the footprint column, the rule of
-                                src/dl_lidar_lai/models/column_cap.py), as a share of the
+                                src/ml_lidar_lai/models/column_cap.py), as a share of the
                                 predicted LAI and as the largest footprint value; must be
                                 exactly 0 for every exp18 model (checked, exit 1 otherwise)
 The Random Forest's profile comes from its profile forest (its total from a separate
@@ -110,7 +110,7 @@ DELTA_COLS = ("pred_profile_lai_mean", "share_ge_28m", "share_ge_30m", "centroid
 # --------------------------------------------------------------------------- #
 def _heights_chunk(task: tuple[str, list[str]]) -> dict:
     """Return counts per 2 m bin of the footprint column's returns, for some samples."""
-    from dl_lidar_lai.models.baselines import _z_bin_counts
+    from ml_lidar_lai.models.baselines import _z_bin_counts
     samples_dir, sids = task
     n = len(sids)
     out = {"counts": np.zeros((n, N_Z), np.int32), "n_fp": np.zeros(n, np.int32),
@@ -425,8 +425,8 @@ def main() -> int:
     args.out = args.out or str(sx.DEFAULT_OUT / "vertical")
     args.probe_root = args.probe_root or str(sx.DEFAULT_PROBE_ROOT)
 
-    from dl_lidar_lai.cli.ecosense_evaluate import _resolve_samples_dir
-    from dl_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.cli.ecosense_evaluate import _resolve_samples_dir
+    from ml_lidar_lai.utils.config import load_config
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     cache_path = Path(args.cache).resolve() if args.cache else out / "cache" / \

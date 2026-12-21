@@ -487,7 +487,7 @@ def build_pred_cache(dataset: str, cache: Path, device: str | None = None) -> No
 
     # ---- the one real cube drawn as a 3D volume ----
     sys.path.insert(0, str(REPO / "src"))
-    from dl_lidar_lai.validation.eval import run_inference
+    from ml_lidar_lai.validation.eval import run_inference
 
     vol_rel = dict((l, r) for l, _, r in MODELS)[VOLUME_MODEL]
     run = RUNS / vol_rel

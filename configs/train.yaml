@@ -19,12 +19,12 @@ dataset:
 # ----- DataLoader / features -------------------------------------------------
 data:
   # Storage backend for samples consumed by the dataloader.
-  #   npz  - one .npz per sample, read through the subset's splits.json (`dl-lidar-lai-subset build`).
+  #   npz  - one .npz per sample, read through the subset's splits.json (`ml-lidar-lai-subset build`).
   #   zarr - a single packed Zarr store per split with faster random access.
   #          The stores of a subset are data/<version>/subsets/<subset>/zarr/
   #          {train,val,test}/store.zarr, each with a store_info.json that the
   #          trainer checks against the subset's list (built by
-  #          `dl-lidar-lai-subset build --version V --subset S --pack`; the
+  #          `ml-lidar-lai-subset build --version V --subset S --pack`; the
   #          dataset is `dataset: {version, subset}`, from configs/data.yaml).
   #          npz and zarr read the same lists in the same order.
   storage:             zarr
@@ -124,7 +124,7 @@ model:
     n_heads:     4
     n_layers:    2
     dropout:     0.1
-  # LAI cap (src/dl_lidar_lai/models/column_cap.py). Zeroes every 2 m bin above
+  # LAI cap (src/ml_lidar_lai/models/column_cap.py). Zeroes every 2 m bin above
   # the highest bin that holds >= min_returns returns among all the sample's
   # points (before the n_points_per_sample subsample) inside the 2 x 2 m
   # prediction footprint; -1 (no such bin) zeroes the whole profile. Total LAI =
@@ -378,7 +378,7 @@ hardware:
   # must list exactly `nproc_per_node` ids):
   #   CUDA_VISIBLE_DEVICES=0,1 \
   #     torchrun --standalone --nproc_per_node=2 \
-  #              -m dl_lidar_lai.cli.train --config configs/train.yaml
+  #              -m ml_lidar_lai.cli.train --config configs/train.yaml
   ddp:           true              # informational only; activation is via torchrun
   ddp_timeout_minutes: 60          # process-group timeout; raise when Zarr prewarm on cold cache takes >10 min
   cpu_limit:     40
@@ -388,7 +388,7 @@ hardware:
 eval:
   batch_size:    32                 # eval has no backprop; larger batch costs little VRAM.
   point_sampling: random            # random | fps  (random is the default; fps = deterministic FPS)
-  out_subdir:    eval               # under runs/<name>/eval (dl-lidar-lai-evaluate --out-dir wins; an existing
+  out_subdir:    eval               # under runs/<name>/eval (ml-lidar-lai-evaluate --out-dir wins; an existing
                                     # evaluation is never overwritten without --overwrite)
   plots:
     pred_vs_true:    true

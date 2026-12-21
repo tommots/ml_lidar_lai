@@ -16,20 +16,20 @@ Pipeline overview (`<v>` is a data version, `<s>` a subset, `<exp>` a run name):
 
 | § | Stage | Command | Config | Writes |
 |---|---|---|---|---|
-| 2 | Raw-input check | `dl-lidar-lai-check-data` | `configs/data.yaml` | `data/<v>/checks/paired_stands.json` |
-| 3 | Ground filter | `dl-lidar-lai-filter-ground` | `configs/preprocess.yaml` | `data/<v>/filtered_pc/` |
-| 4 | Base voxelization | `dl-lidar-lai-voxelize` | `configs/preprocess.yaml` | `data/<v>/voxels_1m/` |
-| 5 | Training samples | `dl-lidar-lai-make-samples` | `configs/samples.yaml` | `data/<v>/samples/` |
-| 6.1 | z-shift | `dl-lidar-lai-subset build` of a z-shift subset | `configs/datasets/<v>/<s>.yaml` | `data/<v>/samples_zshift*/` |
-| 6.2 | Thinning | `dl-lidar-lai-augment-thin` | `configs/augment.yaml` | `data/<v>/samples_thinned/` |
-| 6.3 | Rotation | `dl-lidar-lai-augment-rotate` | `configs/augment.yaml` | `data/<v>/samples_rotated/` |
-| 7 | Subset lists | `dl-lidar-lai-subset build` | `configs/datasets/<v>/<s>.yaml` | `data/<v>/subsets/<s>/` |
-| 8 | Training | `dl-lidar-lai-train` | `configs/train.yaml` | `runs/<exp>/` |
-| 9 | Training stores | `dl-lidar-lai-subset build --pack`, `dl-lidar-lai-pack-zarr` | subset spec, training config | `data/<v>/subsets/<s>/zarr/` |
-| 10 | Random Forest baseline | `dl-lidar-lai-baselines` | `configs/baselines.yaml` | `runs/<exp>/random_forest/` |
-| 11 | Evaluation | `dl-lidar-lai-evaluate` | training config or the run's archived config | `runs/<exp>/eval/` |
-| 12 | Diagnostics | `dl-lidar-lai-plot-loss`, `-plot-samples`, `-plot-npz` | as given | PNG files |
-| 13 | ECOSENSE evaluation | `dl-lidar-lai-ecosense-*` | `configs/ecosense.yaml` | `data/validation/ecosense/`, `runs/<exp>/ecosense_validation_*/` |
+| 2 | Raw-input check | `ml-lidar-lai-check-data` | `configs/data.yaml` | `data/<v>/checks/paired_stands.json` |
+| 3 | Ground filter | `ml-lidar-lai-filter-ground` | `configs/preprocess.yaml` | `data/<v>/filtered_pc/` |
+| 4 | Base voxelization | `ml-lidar-lai-voxelize` | `configs/preprocess.yaml` | `data/<v>/voxels_1m/` |
+| 5 | Training samples | `ml-lidar-lai-make-samples` | `configs/samples.yaml` | `data/<v>/samples/` |
+| 6.1 | z-shift | `ml-lidar-lai-subset build` of a z-shift subset | `configs/datasets/<v>/<s>.yaml` | `data/<v>/samples_zshift*/` |
+| 6.2 | Thinning | `ml-lidar-lai-augment-thin` | `configs/augment.yaml` | `data/<v>/samples_thinned/` |
+| 6.3 | Rotation | `ml-lidar-lai-augment-rotate` | `configs/augment.yaml` | `data/<v>/samples_rotated/` |
+| 7 | Subset lists | `ml-lidar-lai-subset build` | `configs/datasets/<v>/<s>.yaml` | `data/<v>/subsets/<s>/` |
+| 8 | Training | `ml-lidar-lai-train` | `configs/train.yaml` | `runs/<exp>/` |
+| 9 | Training stores | `ml-lidar-lai-subset build --pack`, `ml-lidar-lai-pack-zarr` | subset spec, training config | `data/<v>/subsets/<s>/zarr/` |
+| 10 | Random Forest baseline | `ml-lidar-lai-baselines` | `configs/baselines.yaml` | `runs/<exp>/random_forest/` |
+| 11 | Evaluation | `ml-lidar-lai-evaluate` | training config or the run's archived config | `runs/<exp>/eval/` |
+| 12 | Diagnostics | `ml-lidar-lai-plot-loss`, `-plot-samples`, `-plot-npz` | as given | PNG files |
+| 13 | ECOSENSE evaluation | `ml-lidar-lai-ecosense-*` | `configs/ecosense.yaml` | `data/validation/ecosense/`, `runs/<exp>/ecosense_validation_*/` |
 
 The stages run in the order 2, 3, 4, 5, 6.2, 6.3, then the subset build (7, which computes the z-shift copies
 of a z-shift subset, 6.1, and packs the stores, 9), then 8, 10, 11 and 13.
@@ -40,7 +40,7 @@ of a z-shift subset, 6.1, and packs the stores, 9), then 8, 10, 11 and 13.
 
 ### 1.1 Environment
 
-Installation of the `dl_lidar_lai` conda environment and the `dl-lidar-lai-*` console scripts is described in
+Installation of the `ml_lidar_lai` conda environment and the `ml-lidar-lai-*` console scripts is described in
 `README.md` §2. The bytes of the sample and store files depend on library versions: every command that writes into
 `data/<v>/` compares the running versions with the pins of the version spec and stops on a difference unless
 `--allow-env-drift` is given. The pins and the recipe for the pinned environment are in `docs/DATA.md` §3.5.
@@ -80,7 +80,7 @@ dataset:
 
 `configs/data.yaml` sets `dataset.version: scratch`, a version name without a spec. A stage writes only into an
 initialized version (`data/<v>/VERSION.json`); a new version, including a scratch version for trials, is
-initialized with `dl-lidar-lai-subset version-init` (`docs/DATA.md` §5.2, §5.8).
+initialized with `ml-lidar-lai-subset version-init` (`docs/DATA.md` §5.2, §5.8).
 
 The writing stages take their settings from the version contract (`contract.stages` and `contract.upstream` of
 `configs/datasets/<v>.yaml`). A contract key that the config leaves out is filled in from the contract; a key
@@ -107,7 +107,7 @@ Flags of the writing stages (`check-data`, `filter-ground`, `voxelize`, `make-sa
 |---|---|
 | `--stands LIST` | comma-separated stand IDs, or `@FILE` with one ID per line. Default: the config's `stands` or `include_stands`, else every stand of the version's stands table (`configs/datasets/<v>/stands.csv`). `exclude_stands` removes IDs from the list. |
 | `--allow-env-drift` | write although the environment differs from the version pins (§1.1) |
-| `--specs-root DIR` | the specs folder whose version spec receives the updated integrity pins (default `$DL_LIDAR_LAI_SPECS_ROOT`, else `configs/datasets`) |
+| `--specs-root DIR` | the specs folder whose version spec receives the updated integrity pins (default `$ML_LIDAR_LAI_SPECS_ROOT`, else `configs/datasets`) |
 
 Behavior shared by the writing stages:
 
@@ -125,7 +125,7 @@ Behavior shared by the writing stages:
 ### 1.5 End-to-end driver
 
 `scripts/run_pipeline.sh` runs the pipeline with the configs of §1.2: `check-data`, `filter-ground`, `voxelize`,
-`make-samples`, `augment-thin`, `augment-rotate`, then `dl-lidar-lai-subset build` of a draft subset (`verify` of
+`make-samples`, `augment-thin`, `augment-rotate`, then `ml-lidar-lai-subset build` of a draft subset (`verify` of
 a built one), `train`, `baselines` and `evaluate`, and optionally the ECOSENSE chain (§13).
 The stages write into the version that their configs name (`dataset.version` of `configs/data.yaml`, §1.3).
 The script reads the subset and the run folder from `configs/train.yaml`, which must name
@@ -141,7 +141,7 @@ The script reads the subset and the run folder from `configs/train.yaml`, which 
 | `CUDA_DEVICES` | `0,1` | `CUDA_VISIBLE_DEVICES` of a `torchrun` training |
 | `RUN_ECOSENSE` | `0` | `1` runs the ECOSENSE stages after the evaluation |
 | `CFG_ECO` | `configs/ecosense.yaml` | the ECOSENSE config |
-| `PY` | the `dl_lidar_lai` environment's interpreter, else `python` | interpreter of the Python steps (config reading, subset build) |
+| `PY` | the `ml_lidar_lai` environment's interpreter, else `python` | interpreter of the Python steps (config reading, subset build) |
 
 The drivers of the model series are described in `docs/EXPERIMENTS.md`.
 
@@ -154,7 +154,7 @@ in its pinned scan run. The meshes are not opened: they are multi-GB OBJ files, 
 the same meshes in the same coordinate frame (`docs/DESIGN.md` §2).
 
 ```bash
-dl-lidar-lai-check-data --config configs/data.yaml
+ml-lidar-lai-check-data --config configs/data.yaml
 ```
 
 Inputs per stand: `<mesh_root>/<stand>/<mesh_filename>` (the MTL file beside it is optional) and one file
@@ -184,7 +184,7 @@ Removes every return below `z_min` (keeps `z >= z_min`; the synthetic ground is 
 the leaf area below the same height (§5), so input and label describe the same column (`docs/DESIGN.md` §3).
 
 ```bash
-dl-lidar-lai-filter-ground --config configs/preprocess.yaml
+ml-lidar-lai-filter-ground --config configs/preprocess.yaml
 ```
 
 | Key (`ground_filter`) | Value | Pinned | Meaning |
@@ -211,7 +211,7 @@ geometry are cut from it (§5). Leaf area is stored in m², not as LAI, because 
 (`docs/DESIGN.md` §1, §3).
 
 ```bash
-dl-lidar-lai-voxelize --config configs/preprocess.yaml
+ml-lidar-lai-voxelize --config configs/preprocess.yaml
 ```
 
 | Key (`voxelize`) | Value | Pinned | Meaning |
@@ -266,7 +266,7 @@ y, starting at the stand's minimum voxel; a window that does not fit inside the 
 stride in z.
 
 ```bash
-dl-lidar-lai-make-samples --config configs/samples.yaml
+ml-lidar-lai-make-samples --config configs/samples.yaml
 ```
 
 | Key (`samples`) | Value | Pinned | Meaning |
@@ -336,7 +336,7 @@ its rationale are in `docs/DESIGN.md` §3.4.
 
 **z-shift subset (training data).** The shifted training data belong to a z-shift subset, a spec with
 `extends: <parent>` and a `zshift` block (keys: `docs/DATA.md` §3.4). It is drafted with
-`dl-lidar-lai-subset draft --extends <parent>` and built with `dl-lidar-lai-subset build`, which plans one shift per
+`ml-lidar-lai-subset draft --extends <parent>` and built with `ml-lidar-lai-subset build`, which plans one shift per
 footprint of the tall train and val stands, computes the shifted copies with their thinned and rotated copies and
 the probe copies of the test stands into the `samples_zshift*` kinds, and writes the subset folder
 (`docs/DATA.md` §5.4). `scripts/build_zshift_dataset.sh` runs this build for one subset (`docs/DATA.md` §5.9):
@@ -346,12 +346,12 @@ bash scripts/build_zshift_dataset.sh --dry-run                    # print the bu
 DATA_SUBSET=<z-shift subset> bash scripts/build_zshift_dataset.sh
 ```
 
-**Shift of every stand.** `dl-lidar-lai-augment-zshift` shifts every stand folder of a version, the test stands
+**Shift of every stand.** `ml-lidar-lai-augment-zshift` shifts every stand folder of a version, the test stands
 included, so its output is not training data. It reads `data/<v>/samples/` and writes only into `--out`, a folder
 outside every data root:
 
 ```bash
-dl-lidar-lai-augment-zshift --config configs/augment.yaml --out <folder>
+ml-lidar-lai-augment-zshift --config configs/augment.yaml --out <folder>
 ```
 
 | Key (`zshift`) | Value | Meaning |
@@ -371,7 +371,7 @@ Removes a random share of the returns of each original sample, to cover lower ac
 unchanged, because LAI does not depend on the point density.
 
 ```bash
-dl-lidar-lai-augment-thin --config configs/augment.yaml
+ml-lidar-lai-augment-thin --config configs/augment.yaml
 ```
 
 | Key | Value | Pinned | Meaning |
@@ -397,7 +397,7 @@ gravity-aligned z axis), around the centroid of its returns; the context and foo
 them. The profile is unchanged; right angles map the square footprint onto itself.
 
 ```bash
-dl-lidar-lai-augment-rotate --config configs/augment.yaml
+ml-lidar-lai-augment-rotate --config configs/augment.yaml
 ```
 
 | Key (`rotate`) | Value | Pinned | Meaning |
@@ -418,12 +418,12 @@ stands.
 A run trains on one subset of a version. Its lists are `data/<v>/subsets/<s>/splits.json`: `files.train`,
 `files.val` and `files.test` hold version-relative paths (`samples/<stand>/<sample>.npz`, ...) in a fixed order,
 next to `stands`, `seed`, `ratios` and `n_files_per_split`. The subset spec `configs/datasets/<v>/<s>.yaml` is the
-authority; `dl-lidar-lai-subset build` writes the lists, the subset index and `subset.json` from it, and
-`dl-lidar-lai-subset verify` checks a built subset (`docs/DATA.md` §3, §5):
+authority; `ml-lidar-lai-subset build` writes the lists, the subset index and `subset.json` from it, and
+`ml-lidar-lai-subset verify` checks a built subset (`docs/DATA.md` §3, §5):
 
 ```bash
-dl-lidar-lai-subset build  --version <v> --subset <s> --pack
-dl-lidar-lai-subset verify --version <v> --subset <s>
+ml-lidar-lai-subset build  --version <v> --subset <s> --pack
+ml-lidar-lai-subset verify --version <v> --subset <s>
 ```
 
 - The build lists only files that exist in the base folders: run §3 to §6.3 for the subset's stands first.
@@ -433,12 +433,12 @@ dl-lidar-lai-subset verify --version <v> --subset <s>
   (`docs/DATA.md` §2.4). A z-shift subset adds the shifted copies to train and val (§6.1).
 - The list order is part of the data (`docs/DATA.md` §2.3).
 
-**Data roots outside the layout.** `dl-lidar-lai-make-splits` writes a stand-level split for a sample folder
+**Data roots outside the layout.** `ml-lidar-lai-make-splits` writes a stand-level split for a sample folder
 outside `data/`. It refuses a config that names `dataset.version`, so the config sets `output_root` (and
 `dataset: null` when it includes `configs/data.yaml`):
 
 ```bash
-dl-lidar-lai-make-splits --config <config with output_root>
+ml-lidar-lai-make-splits --config <config with output_root>
 ```
 
 It reads `stand_id` from every NPZ under the folders of `splits.variant_subdirs` and writes
@@ -509,12 +509,12 @@ The model `voxel3d_cnn` is in the model registry, but no loader produces its vox
 
 ```bash
 # Single GPU: hardware.devices[0], or the CPU when CUDA is unavailable
-dl-lidar-lai-train --config configs/train.yaml
+ml-lidar-lai-train --config configs/train.yaml
 
 # Several GPUs with torchrun and DistributedDataParallel
 CUDA_VISIBLE_DEVICES=0,1 \
   torchrun --standalone --nproc_per_node=2 \
-           -m dl_lidar_lai.cli.train --config configs/train.yaml
+           -m ml_lidar_lai.cli.train --config configs/train.yaml
 ```
 
 Under `torchrun`:
@@ -544,10 +544,10 @@ that differs from the config (compared as parsed YAML):
 
 ```bash
 # Continue a run from its last checkpoint
-dl-lidar-lai-train --config configs/train.yaml --resume runs/<exp>/last.pt
+ml-lidar-lai-train --config configs/train.yaml --resume runs/<exp>/last.pt
 
 # Train from scratch into a used run folder
-dl-lidar-lai-train --config configs/train.yaml --overwrite
+ml-lidar-lai-train --config configs/train.yaml --overwrite
 ```
 
 - `--resume` (or `train.resume` in the config) restores the model, optimizer, scheduler, AMP scaler, EMA weights
@@ -587,12 +587,12 @@ A training store packs the listed NPZ files of one split into a single Zarr stor
 (`docs/DESIGN.md` §10). Both backends read the same lists in the same order and give the same per-sample
 randomness. Store layout and the `store_info.json` sidecar: `docs/DATA.md` §7.
 
-The stores of a subset are usually packed by the subset build (`dl-lidar-lai-subset build --pack`, §7). The packer
+The stores of a subset are usually packed by the subset build (`ml-lidar-lai-subset build --pack`, §7). The packer
 also runs on its own, with a config that names `dataset: {version, subset}` (for example the training config):
 
 ```bash
-dl-lidar-lai-pack-zarr --config <config>                       # data/<v>/subsets/<s>/zarr/<split>/
-dl-lidar-lai-pack-zarr --config <config> --out <new folder>    # a verification copy outside data/
+ml-lidar-lai-pack-zarr --config <config>                       # data/<v>/subsets/<s>/zarr/<split>/
+ml-lidar-lai-pack-zarr --config <config> --out <new folder>    # a verification copy outside data/
 ```
 
 In place, it writes `data/<v>/subsets/<s>/zarr/<split>/store.zarr` with `store_info.json` beside it, under the
@@ -603,8 +603,8 @@ refused, and a frozen version is not packed in place (`docs/DATA.md` §4).
 |---|---|---|
 | `--splits` | every non-empty split | splits to pack |
 | `--out DIR` | | write a copy into DIR (a new folder outside every data root) |
-| `--subset-dir DIR` | | with `--out`: read the subset folder built by `dl-lidar-lai-subset build --out DIR` |
-| `--specs-root DIR` | `$DL_LIDAR_LAI_SPECS_ROOT`, else `configs/datasets` | specs folder whose version spec receives the new integrity pins |
+| `--subset-dir DIR` | | with `--out`: read the subset folder built by `ml-lidar-lai-subset build --out DIR` |
+| `--specs-root DIR` | `$ML_LIDAR_LAI_SPECS_ROOT`, else `configs/datasets` | specs folder whose version spec receives the new integrity pins |
 | `--chunk-samples N` | the subset's `pack.chunk_samples` | samples per chunk; must equal the spec's value |
 | `--workers N` | `8` | reader threads per chunk (at most 16) |
 | `--allow-env-drift` | | pack although the environment differs from the version pins |
@@ -624,7 +624,7 @@ With `data.storage: zarr` the trainer reads the train and val stores; a missing 
 The baselines are described in `docs/DESIGN.md` §7.
 
 - **Random Forest** on the hand-crafted descriptor, fitted and scored on the synthetic data with
-  `dl-lidar-lai-baselines` (below).
+  `ml-lidar-lai-baselines` (below).
 - **Feature-MLP**, the learned regressor on the same descriptor, is a model of the trainer (`model.name:
   feature_mlp`, a commented block in `configs/train.yaml`) and is trained and evaluated like every other model
   (§8, §11).
@@ -632,7 +632,7 @@ The baselines are described in `docs/DESIGN.md` §7.
   (§13.7).
 
 ```bash
-dl-lidar-lai-baselines --config configs/baselines.yaml
+ml-lidar-lai-baselines --config configs/baselines.yaml
 ```
 
 The command fits two forests (total LAI and profile) on the train list of the configured subset, checked against
@@ -683,7 +683,7 @@ the fit, not the generalization; the score of the stand-disjoint test split is i
 ### 11.1 Command
 
 ```bash
-dl-lidar-lai-evaluate --config configs/train.yaml --checkpoint runs/<exp>/best.pt
+ml-lidar-lai-evaluate --config configs/train.yaml --checkpoint runs/<exp>/best.pt
 ```
 
 The evaluator scores the test list of the configured subset, checked against `subset.json`. It reads the NPZ files
@@ -703,8 +703,8 @@ and, when given, overrides only the blocks `eval`, `train` and `hardware` (key b
 another GPU:
 
 ```bash
-dl-lidar-lai-evaluate --use-run-config --checkpoint runs/<exp>/best.pt
-dl-lidar-lai-evaluate --use-run-config --config configs/train.yaml --checkpoint runs/<exp>/best.pt
+ml-lidar-lai-evaluate --use-run-config --checkpoint runs/<exp>/best.pt
+ml-lidar-lai-evaluate --use-run-config --config configs/train.yaml --checkpoint runs/<exp>/best.pt
 ```
 
 Without it, a config that describes another architecture or feature set than the checkpoint fails when the weights
@@ -752,8 +752,8 @@ series score the probe set with `scripts/score_exp18.py probe-eval` (`docs/EXPER
 ### 12.1 Loss curves
 
 ```bash
-dl-lidar-lai-plot-loss --run runs/<exp>
-dl-lidar-lai-plot-loss --history runs/<exp>/history.json --out <folder>
+ml-lidar-lai-plot-loss --run runs/<exp>
+ml-lidar-lai-plot-loss --history runs/<exp>/history.json --out <folder>
 ```
 
 Writes `loss_curves.png` into the run folder (or `--out`): the training loss with its profile and total terms, the
@@ -763,7 +763,7 @@ scale), and the wall time per epoch with its cumulative sum.
 ### 12.2 Sample renders
 
 ```bash
-dl-lidar-lai-plot-samples --config <config> \
+ml-lidar-lai-plot-samples --config <config> \
     --samples data/v2/samples/<stand>/<sample>.npz [...] \
     --out <folder>
 ```
@@ -783,8 +783,8 @@ Writes two 3-D figures per sample into `--out` (a folder outside every data root
 ### 12.3 Single NPZ files
 
 ```bash
-dl-lidar-lai-plot-npz --npz data/v2/samples/<stand>/<sample>.npz --out <file.png>
-dl-lidar-lai-plot-npz --npz runs/<exp>/eval/predictions_profile.npz --samples-root data/v2/samples
+ml-lidar-lai-plot-npz --npz data/v2/samples/<stand>/<sample>.npz --out <file.png>
+ml-lidar-lai-plot-npz --npz runs/<exp>/eval/predictions_profile.npz --samples-root data/v2/samples
 ```
 
 The file type is detected from its keys. A sample file is drawn as a 3-D scatter with its context and footprint
@@ -800,13 +800,13 @@ The trained models are evaluated on the real ECOSENSE data (inputs and reference
 and assumptions: docs/DESIGN.md §9). One configuration, `configs/ecosense.yaml`, drives four stages:
 
 ```bash
-dl-lidar-lai-ecosense-make-samples --config configs/ecosense.yaml     # §13.2, once per sample geometry
-dl-lidar-lai-ecosense-cut-ground   --config configs/ecosense.yaml     # §13.3
-dl-lidar-lai-ecosense-plot-cubes   --config configs/ecosense.yaml     # §13.4, optional
-dl-lidar-lai-ecosense-evaluate     --config configs/ecosense.yaml --checkpoint runs/<exp>/best.pt   # §13.5, per model
+ml-lidar-lai-ecosense-make-samples --config configs/ecosense.yaml     # §13.2, once per sample geometry
+ml-lidar-lai-ecosense-cut-ground   --config configs/ecosense.yaml     # §13.3
+ml-lidar-lai-ecosense-plot-cubes   --config configs/ecosense.yaml     # §13.4, optional
+ml-lidar-lai-ecosense-evaluate     --config configs/ecosense.yaml --checkpoint runs/<exp>/best.pt   # §13.5, per model
 ```
 
-A copy that holds the cubes but not the samples completes them with `dl-lidar-lai-ecosense-restore` (§13.10).
+A copy that holds the cubes but not the samples completes them with `ml-lidar-lai-ecosense-restore` (§13.10).
 
 ### 13.1 Conventions
 
@@ -892,7 +892,7 @@ window of the 24 positions, and the configured `error` policy turns a gap into a
 
 ### 13.4 Diagnostics
 
-`dl-lidar-lai-ecosense-plot-cubes` draws one four-panel figure per cube (top view, two side views, vertical
+`ml-lidar-lai-ecosense-plot-cubes` draws one four-panel figure per cube (top view, two side views, vertical
 point-density histogram) to `<sample folder>/plots_cubes/<LT>_<YYYY-MM-DD>.png`. `plot_cubes.source` selects the cut
 (`cut`) or uncut (`raw`) cubes; `plot_cubes.litter_traps` (null: `ecosense.litter_traps`) and `plot_cubes.dates`
 (`YYYY-MM-DD`, null: all) filter them; `skip_existing: true` keeps figures that already exist.
@@ -910,7 +910,7 @@ with the DTM and both cut surfaces for `--profile-cubes`. Without `--out-dir` it
 ### 13.5 Evaluating a checkpoint
 
 ```bash
-dl-lidar-lai-ecosense-evaluate --config configs/ecosense.yaml \
+ml-lidar-lai-ecosense-evaluate --config configs/ecosense.yaml \
     --checkpoint runs/<exp>/best.pt [--device cuda:0] [--buffer-radius R]
 ```
 
@@ -963,11 +963,11 @@ Flights outside the campaign span of a position are predicted and plotted but no
 ### 13.6 Random Forest
 
 ```bash
-dl-lidar-lai-ecosense-evaluate --config configs/ecosense.yaml \
+ml-lidar-lai-ecosense-evaluate --config configs/ecosense.yaml \
     --baseline random_forest --baselines-config <baselines config>
 ```
 
-The forest fitted on the synthetic training split by `dl-lidar-lai-baselines` (§10) is loaded from
+The forest fitted on the synthetic training split by `ml-lidar-lai-baselines` (§10) is loaded from
 `runs/<experiment.name>/random_forest/model.joblib`, where `experiment.name` comes from the baselines configuration
 that `--baselines-config` names. The option has no default and is required with `--baseline random_forest` (the
 configurations of the model series are under `configs/generated/`, for example
@@ -1052,12 +1052,12 @@ listed in docs/EXPERIMENTS.md §6.
 ### 13.10 Restoring the samples
 
 ```bash
-dl-lidar-lai-ecosense-restore --config configs/ecosense.yaml                      # dry run: missing files, problems
-dl-lidar-lai-ecosense-restore --config configs/ecosense.yaml --check-present 20   # read-only: 20 present files per folder
-dl-lidar-lai-ecosense-restore --config configs/ecosense.yaml --apply --workers 8  # restore every missing file
-dl-lidar-lai-ecosense-restore --config configs/ecosense.yaml --apply --folders cut   # the cut samples only
-dl-lidar-lai-ecosense-restore --config configs/ecosense.yaml --record             # once, on complete folders
-dl-lidar-lai-ecosense-restore --config configs/ecosense.yaml --record-content     # once, on complete folders
+ml-lidar-lai-ecosense-restore --config configs/ecosense.yaml                      # dry run: missing files, problems
+ml-lidar-lai-ecosense-restore --config configs/ecosense.yaml --check-present 20   # read-only: 20 present files per folder
+ml-lidar-lai-ecosense-restore --config configs/ecosense.yaml --apply --workers 8  # restore every missing file
+ml-lidar-lai-ecosense-restore --config configs/ecosense.yaml --apply --folders cut   # the cut samples only
+ml-lidar-lai-ecosense-restore --config configs/ecosense.yaml --record             # once, on complete folders
+ml-lidar-lai-ecosense-restore --config configs/ecosense.yaml --record-content     # once, on complete folders
 ```
 
 The command regenerates the files of the two sample folders (§13.2, §13.3) that the folder's `files.sha256`

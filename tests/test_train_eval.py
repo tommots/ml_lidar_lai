@@ -1,6 +1,6 @@
 """pack-zarr, train, evaluate and the Random-Forest CLI on the synthetic layout.
 
-Every test writes into a pytest tmp dir only (DL_LIDAR_LAI_DATA_ROOT points there); no real data is read.
+Every test writes into a pytest tmp dir only (ML_LIDAR_LAI_DATA_ROOT points there); no real data is read.
 """
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ import yaml
 torch = pytest.importorskip("torch")
 zarr = pytest.importorskip("zarr")
 
-from dl_lidar_lai.data import layout as L  # noqa: E402
-from dl_lidar_lai.data import specs as S  # noqa: E402
-from dl_lidar_lai.data.pack_zarr import PackError, pack_split_to_zarr, pack_subset  # noqa: E402
-from dl_lidar_lai.training.inputs import InputError, load_run_lists  # noqa: E402
+from ml_lidar_lai.data import layout as L  # noqa: E402
+from ml_lidar_lai.data import specs as S  # noqa: E402
+from ml_lidar_lai.data.pack_zarr import PackError, pack_split_to_zarr, pack_subset  # noqa: E402
+from ml_lidar_lai.training.inputs import InputError, load_run_lists  # noqa: E402
 from test_train_eval_helpers import make_dataset, run_cfg, write_cfg  # noqa: E402
 
 P_SSD = L.LEGACY_DATA_PREFIXES[0]   # the data root the archived run configs record
@@ -33,7 +33,7 @@ def env(tmp_path, monkeypatch):
     data.mkdir()
     monkeypatch.setenv(L.DATA_ROOT_ENV, str(data))
     monkeypatch.setenv("GIT_OPTIONAL_LOCKS", "0")
-    import dl_lidar_lai.utils.manifest as M
+    import ml_lidar_lai.utils.manifest as M
     monkeypatch.setattr(M, "git_info", lambda repo: {"available": False, "repo": str(repo)})
     return tmp_path
 
@@ -88,7 +88,7 @@ def test_pack_subset_refusals(env, monkeypatch):
     with pytest.raises(PackError, match="inside the data root"):
         pack_subset(ref, out=env / "data" / "v7" / "verify")
     # the real data root is among the refused roots (checked on the pure guard: a test never aims a write at it)
-    from dl_lidar_lai.data.pack_zarr import _data_roots, _under_any
+    from ml_lidar_lai.data.pack_zarr import _data_roots, _under_any
     assert _under_any(Path(P_SSD) / "v2" / "verify_by_test", _data_roots(ref)) == os.path.realpath(P_SSD)
     with pytest.raises(PackError, match="records"):
         pack_subset(ref)                                               # in place needs the builder (lock + records)
@@ -140,7 +140,7 @@ def test_pack_subset_in_place_never_overwrites_and_removes_only_its_temp(env):
 
 
 def test_pack_cli_out_copy_and_refused_flags(env, monkeypatch):
-    from dl_lidar_lai.cli import pack_zarr as cli
+    from ml_lidar_lai.cli import pack_zarr as cli
     ref = make_dataset(env / "data")
     cfgp = write_cfg(run_cfg(ref, env / "runs"), env / "cfg.yaml")
     logs = ["--log-dir", str(env / "logs")]
@@ -155,8 +155,8 @@ def test_pack_cli_out_copy_and_refused_flags(env, monkeypatch):
 
 def test_pack_cli_in_place_records_the_stores_in_the_version(env, monkeypatch):
     """Without --out: build guards, version lock, env guard, then build.additive_update (records + pins + log)."""
-    from dl_lidar_lai.cli import pack_zarr as cli
-    from dl_lidar_lai.data import build as B
+    from ml_lidar_lai.cli import pack_zarr as cli
+    from ml_lidar_lai.data import build as B
     from test_train_eval_helpers import make_recorded_version
     ref, specs = make_recorded_version(env)
     cfgp = write_cfg(run_cfg(ref, env / "runs"), env / "cfg.yaml")
@@ -193,9 +193,9 @@ def test_pack_cli_in_place_records_the_stores_in_the_version(env, monkeypatch):
 
 
 def test_pack_cli_subset_dir_of_an_out_build(env, monkeypatch):
-    """A subset folder built with dl-lidar-lai-subset build --out D is packed from D into D/zarr."""
+    """A subset folder built with ml-lidar-lai-subset build --out D is packed from D into D/zarr."""
     import shutil
-    from dl_lidar_lai.cli import pack_zarr as cli
+    from ml_lidar_lai.cli import pack_zarr as cli
     ref = make_dataset(env / "data")
     d = env / "built_out"
     d.mkdir()
@@ -226,7 +226,7 @@ def _literal_root(tmp: Path) -> tuple[Path, Path]:
 
 
 def test_pack_cli_literal_root_has_no_count_skip_and_no_write_through_links(env, monkeypatch):
-    from dl_lidar_lai.cli import pack_zarr as cli
+    from ml_lidar_lai.cli import pack_zarr as cli
     root, cfgp = _literal_root(env)
     logs = ["--log-dir", str(env / "logs")]
     assert _run_main(cli, ["--config", str(cfgp), "--splits", "train"] + logs, monkeypatch) == 0
@@ -288,7 +288,7 @@ def test_archived_config_reads_the_same_files_in_the_same_order_through_the_lega
 
 
 def test_load_run_config_does_not_reinclude_todays_configs(env):
-    from dl_lidar_lai.utils.config import load_run_config
+    from ml_lidar_lai.utils.config import load_run_config
     run = env / "runs" / "old_run"
     run.mkdir(parents=True)
     (env / "configs").mkdir()
@@ -308,7 +308,7 @@ def test_load_run_config_does_not_reinclude_todays_configs(env):
 # --------------------------------------------------------------------------- #
 
 def test_train_checks_store_info_against_the_list(env):
-    from dl_lidar_lai.training.train import train
+    from ml_lidar_lai.training.train import train
     ref = make_dataset(env / "data")
     pack_subset(ref, splits=["train", "val"], lock_held=True)
     cfg = run_cfg(ref, env / "runs", name="bad_store")
@@ -332,7 +332,7 @@ def test_train_checks_store_info_against_the_list(env):
 
 
 def test_train_refuses_a_differing_config_resolved(env):
-    from dl_lidar_lai.training.train import train
+    from ml_lidar_lai.training.train import train
     ref = make_dataset(env / "data")
     cfg = run_cfg(ref, env / "runs", name="guard", storage="npz")
     train(cfg)
@@ -355,7 +355,7 @@ def test_train_refuses_a_differing_config_resolved(env):
 
 
 def test_train_cli_overwrite_flag(env, monkeypatch):
-    from dl_lidar_lai.cli import train as cli
+    from ml_lidar_lai.cli import train as cli
     ref = make_dataset(env / "data")
     cfg = run_cfg(ref, env / "runs", name="cli", storage="npz")
     p1 = write_cfg(cfg, env / "a.yaml")
@@ -367,7 +367,7 @@ def test_train_cli_overwrite_flag(env, monkeypatch):
 
 
 def test_train_manifest_records_dataset_lists_and_stores(env):
-    from dl_lidar_lai.training.train import train
+    from ml_lidar_lai.training.train import train
     ref = make_dataset(env / "data")
     pack_subset(ref, splits=["train", "val"], lock_held=True)
     train(run_cfg(ref, env / "runs", name="man"))
@@ -403,7 +403,7 @@ def _js(obj) -> str:
 
 def _fake_validation(monkeypatch, maes: list[float]) -> None:
     """The trainer's validation returns these total-LAI MAEs, one per epoch, so the best epoch is known."""
-    import dl_lidar_lai.training.train as T
+    import ml_lidar_lai.training.train as T
     seq = iter(maes)
 
     def fake(model, loader, device, *, n_z):
@@ -415,7 +415,7 @@ def _fake_validation(monkeypatch, maes: list[float]) -> None:
 
 
 def test_resume_keeps_the_history_and_a_finished_checkpoint_keeps_its_record(env):
-    from dl_lidar_lai.training.train import train
+    from ml_lidar_lai.training.train import train
     ref = make_dataset(env / "data")
     cfg = run_cfg(ref, env / "runs", name="res", storage="npz")
     train(cfg)
@@ -445,7 +445,7 @@ def test_resume_keeps_the_history_and_a_finished_checkpoint_keeps_its_record(env
 
 
 def test_resume_of_a_checkpoint_without_history_reads_history_json_up_to_its_epoch(env, caplog):
-    from dl_lidar_lai.training.train import train
+    from ml_lidar_lai.training.train import train
     ref = make_dataset(env / "data")
     cfg = run_cfg(ref, env / "runs", name="tmpl", storage="npz")
     train(cfg)
@@ -463,7 +463,7 @@ def test_resume_of_a_checkpoint_without_history_reads_history_json_up_to_its_epo
         else:
             (exp / "history.json").write_text(text)
         caplog.clear()
-        with caplog.at_level(logging.WARNING, logger="dl_lidar_lai.training.train"):
+        with caplog.at_level(logging.WARNING, logger="ml_lidar_lai.training.train"):
             train(dict(cfg, experiment=dict(cfg["experiment"], name=name), train=dict(cfg["train"], epochs=2)),
                   resume_from=str(exp / "last.pt"))
         hist = json.loads((exp / "history.json").read_text())
@@ -476,7 +476,7 @@ def test_resume_of_a_checkpoint_without_history_reads_history_json_up_to_its_epo
 
 
 def test_history_json_is_replaced_atomically(env, monkeypatch):
-    import dl_lidar_lai.training.train as T
+    import ml_lidar_lai.training.train as T
     ref = make_dataset(env / "data")
     cfg = run_cfg(ref, env / "runs", name="atomic", storage="npz")
     exp = env / "runs" / "atomic"
@@ -507,7 +507,7 @@ def test_history_json_is_replaced_atomically(env, monkeypatch):
 
 
 def test_best_pt_is_written_before_last_pt_and_a_resume_keeps_best_pt_s_record(env, monkeypatch):
-    import dl_lidar_lai.training.train as T
+    import ml_lidar_lai.training.train as T
     ref = make_dataset(env / "data")
     cfg = run_cfg(ref, env / "runs", name="order", storage="npz")
     exp = env / "runs" / "order"
@@ -568,7 +568,7 @@ def test_a_best_pt_without_best_epoch_gives_the_resume_its_epoch_only(env, monke
     """A checkpoint state without best_epoch holds in best_val the best from before its own epoch, so best.pt's
     state does not hold the value of its weights: a resume takes the epoch from best.pt and keeps the checkpoint's
     best value."""
-    import dl_lidar_lai.training.train as T
+    import ml_lidar_lai.training.train as T
     ref = make_dataset(env / "data")
     cfg = run_cfg(ref, env / "runs", name="nobest", storage="npz")
     exp = env / "runs" / "nobest"
@@ -581,7 +581,7 @@ def test_a_best_pt_without_best_epoch_gives_the_resume_its_epoch_only(env, monke
         del ck["history"]
         torch.save(ck, exp / name)
     best_pt = (exp / "best.pt").read_bytes()
-    with caplog.at_level(logging.WARNING, logger="dl_lidar_lai.training.train"):
+    with caplog.at_level(logging.WARNING, logger="ml_lidar_lai.training.train"):
         T.train(dict(cfg, train=dict(cfg["train"], epochs=3)), resume_from=str(exp / "last.pt"))   # nothing to train
     assert not [r for r in caplog.records if "records best epoch" in r.getMessage()]
     res = json.loads((exp / "run_manifest.json").read_text())["results"]
@@ -596,9 +596,9 @@ def test_a_best_pt_without_best_epoch_gives_the_resume_its_epoch_only(env, monke
 
 
 def test_git_dirty_files_keep_their_first_character(monkeypatch):
-    import dl_lidar_lai.utils.manifest as M
-    status = " M src/dl_lidar_lai/training/train.py\nM  configs/train.yaml\n?? new file.txt\nR  old.py -> new.py\n"
-    paths = ["src/dl_lidar_lai/training/train.py", "configs/train.yaml", "new file.txt", "old.py -> new.py"]
+    import ml_lidar_lai.utils.manifest as M
+    status = " M src/ml_lidar_lai/training/train.py\nM  configs/train.yaml\n?? new file.txt\nR  old.py -> new.py\n"
+    paths = ["src/ml_lidar_lai/training/train.py", "configs/train.yaml", "new file.txt", "old.py -> new.py"]
     assert M._porcelain_paths(status) == paths
     out = {("rev-parse", "HEAD"): "abc123\n", ("rev-parse", "--short", "HEAD"): "abc\n",
            ("rev-parse", "--abbrev-ref", "HEAD"): "main\n", ("status", "--porcelain"): status,
@@ -614,8 +614,8 @@ def test_git_dirty_files_keep_their_first_character(monkeypatch):
 
 
 def test_ddp_records_the_uniform_sampler_that_runs(env):
-    import dl_lidar_lai.training.train as T
-    import dl_lidar_lai.utils.manifest as M
+    import ml_lidar_lai.training.train as T
+    import ml_lidar_lai.utils.manifest as M
     from torch.utils.data import DistributedSampler, WeightedRandomSampler
     ref = make_dataset(env / "data")
     inv = {"kind": "inverse_freq", "bins": [0.0, 1.0, 3.0, float("inf")], "power": 0.5, "min_weight": 0.2,
@@ -665,8 +665,8 @@ def test_ddp_records_the_uniform_sampler_that_runs(env):
 # --------------------------------------------------------------------------- #
 
 def test_evaluate_out_dir_overwrite_and_pinned_test_list(env, monkeypatch):
-    from dl_lidar_lai.cli import evaluate as cli
-    from dl_lidar_lai.training.train import train
+    from ml_lidar_lai.cli import evaluate as cli
+    from ml_lidar_lai.training.train import train
     ref = make_dataset(env / "data")
     cfg = run_cfg(ref, env / "runs", name="ev", storage="npz")
     train(cfg)
@@ -700,7 +700,7 @@ def test_evaluate_out_dir_overwrite_and_pinned_test_list(env, monkeypatch):
 # --------------------------------------------------------------------------- #
 
 def test_rf_fit_archives_config_and_score_only_reproduces_its_eval(env, monkeypatch):
-    from dl_lidar_lai.cli import baselines as cli
+    from ml_lidar_lai.cli import baselines as cli
     ref = make_dataset(env / "data")
     cfgp = write_cfg(run_cfg(ref, env / "runs", name="rf"), env / "rf.yaml")
     logs = ["--log-dir", str(env / "logs")]
@@ -748,15 +748,15 @@ def test_rf_fit_archives_config_and_score_only_reproduces_its_eval(env, monkeypa
 # --------------------------------------------------------------------------- #
 
 def test_default_log_dir_is_outside_data(env, monkeypatch):
-    from dl_lidar_lai.cli import _common
-    assert _common.command_name("/x/bin/dl-lidar-lai-pack-zarr") == "pack-zarr"
-    assert _common.command_name("/x/src/dl_lidar_lai/cli/ecosense_evaluate.py") == "ecosense-evaluate"
+    from ml_lidar_lai.cli import _common
+    assert _common.command_name("/x/bin/ml-lidar-lai-pack-zarr") == "pack-zarr"
+    assert _common.command_name("/x/src/ml_lidar_lai/cli/ecosense_evaluate.py") == "ecosense-evaluate"
     assert _common.command_name("__main__.py") == "cli"
     assert _common.default_log_dir("/x/train.py") == _common.REPO / "logs" / "train"
     monkeypatch.setattr(_common, "REPO", env / "repo")
     args = type("A", (), {"log_dir": None, "cpu_limit": None, "config": None})()
     cfg = {"output_root": str(env / "data" / "v2_like"), "seed": 1}
-    monkeypatch.setattr(sys, "argv", ["/x/bin/dl-lidar-lai-evaluate"])
+    monkeypatch.setattr(sys, "argv", ["/x/bin/ml-lidar-lai-evaluate"])
     _common.bootstrap(args, cfg=cfg)
     import logging
     logging.getLogger("t").info("hello")

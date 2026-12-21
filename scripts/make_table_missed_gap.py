@@ -87,9 +87,9 @@ for _p in (REPO / "src", Path(__file__).resolve().parent):
         sys.path.insert(0, str(_p))
 
 import make_table_trap_groups as MT                               # noqa: E402
-from dl_lidar_lai.utils.config import load_config                 # noqa: E402
-from dl_lidar_lai.validation.dtm import load_dtm_from_cfg, transform_xy  # noqa: E402
-from dl_lidar_lai.validation.plot_gap_baseline import (            # noqa: E402
+from ml_lidar_lai.utils.config import load_config                 # noqa: E402
+from ml_lidar_lai.validation.dtm import load_dtm_from_cfg, transform_xy  # noqa: E402
+from ml_lidar_lai.validation.plot_gap_baseline import (            # noqa: E402
     make_plot_gap_baseline, select_plot,
 )
 from run_plot_gap_baseline import build_tasks                      # noqa: E402

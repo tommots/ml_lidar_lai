@@ -97,8 +97,8 @@ sample set is not an error.
     CUDA_VISIBLE_DEVICES=2 $PY scripts/score_exp18.py probe-eval --series exp21 --keys exp21 exp16 exp18
 
 Data: a series' probe set is the probe list of its z-shift subset (--version / --subset; the
-data root is $DL_LIDAR_LAI_DATA_ROOT or REPO/data, docs/DATA.md §8), read through
-dl_lidar_lai.data.layout. A probe output is current when its done.json names the same probe
+data root is $ML_LIDAR_LAI_DATA_ROOT or REPO/data, docs/DATA.md §8), read through
+ml_lidar_lai.data.layout. A probe output is current when its done.json names the same probe
 list: the sha256 of its version-relative entries (layout.list_sha256, the subset spec's
 lists.probe_files.json.test.sha256), or the sha256 of an earlier probe_files.json of the same
 list that subset.json records (legacy.sha256). Probe outputs of either form stay current.
@@ -129,8 +129,8 @@ for _p in (REPO / "src", Path(__file__).resolve().parent):
         sys.path.insert(0, str(_p))
 
 import make_table_trap_groups as tg                                # noqa: E402
-from dl_lidar_lai.data import layout as L                          # noqa: E402
-from dl_lidar_lai.training.metrics import regression_summary       # noqa: E402
+from ml_lidar_lai.data import layout as L                          # noqa: E402
+from ml_lidar_lai.training.metrics import regression_summary       # noqa: E402
 
 # Series: model families scored together, one summary folder each (see the docstring).
 # use_series() sets the module globals below from one entry; importers (e.g.
@@ -372,7 +372,7 @@ def repro_check(rows: list[dict], paper: pd.DataFrame) -> dict:
 
 
 def score_ecosense(t5: list[str], args, out: Path, ver: dict) -> None:
-    from dl_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.utils.config import load_config
     cfg = load_config(str(tg.ECOSENSE_CFG))
     groups, refs, traps = ecosense_references(cfg)
     pred_root = Path(args.pred_root).resolve()
@@ -711,7 +711,7 @@ def probe_identity(ref: L.DatasetRef) -> dict:
     pj = ref.probe_file
     if not pj.is_file():
         raise SystemExit(f"no probe set at {pj}: build the z-shift subset first "
-                         f"(dl-lidar-lai-subset build --version {ref.version} --subset {ref.subset})")
+                         f"(ml-lidar-lai-subset build --version {ref.version} --subset {ref.subset})")
     files = L.read_list_file(pj, ref=ref)["files"]["test"]
     rel = [ref.relativize(f) for f in files]
     sha = _sha256(pj)
@@ -746,8 +746,8 @@ def _probe_done(out: Path, m: tg.Method, ident: dict) -> bool:
 
 def _probe_ckpt(m: tg.Method, ref: L.DatasetRef, part: Path) -> dict:
     """The synthetic evaluation of training.evaluate on probe_files.json, model as trained."""
-    from dl_lidar_lai.training.evaluate import evaluate
-    from dl_lidar_lai.utils.config import dump_yaml, load_run_config
+    from ml_lidar_lai.training.evaluate import evaluate
+    from ml_lidar_lai.utils.config import dump_yaml, load_run_config
     run_cfg, run_dir = load_run_config(m.model_file)
     cfg = copy.deepcopy(run_cfg)
     # the probe list of the subset (layout.splits_file_from_cfg: dataset + splits.output_file);
@@ -764,11 +764,11 @@ def _probe_ckpt(m: tg.Method, ref: L.DatasetRef, part: Path) -> dict:
 
 
 def _probe_rf(m: tg.Method, files: list[str], part: Path, threads: int) -> dict:
-    """Random Forest on the probe files: the scoring of dl-lidar-lai-baselines."""
-    from dl_lidar_lai.cli.baselines import _persist, _summarize
-    from dl_lidar_lai.models.baselines import RandomForestFeatureBaseline, score_baseline
-    from dl_lidar_lai.training.evaluate import _resolve_plot_opts
-    from dl_lidar_lai.utils.config import load_config
+    """Random Forest on the probe files: the scoring of ml-lidar-lai-baselines."""
+    from ml_lidar_lai.cli.baselines import _persist, _summarize
+    from ml_lidar_lai.models.baselines import RandomForestFeatureBaseline, score_baseline
+    from ml_lidar_lai.training.evaluate import _resolve_plot_opts
+    from ml_lidar_lai.utils.config import load_config
     rf = RandomForestFeatureBaseline.load(m.model_file)
     rf.n_jobs = int(threads)
     rf.rf_total_.n_jobs = rf.n_jobs
@@ -803,7 +803,7 @@ def cmd_probe_eval(args) -> int:
         return 1 if failed else 0
     if args.device == "cpu":
         os.environ["CUDA_VISIBLE_DEVICES"] = ""          # before torch initializes CUDA
-    from dl_lidar_lai.utils.logging_utils import setup_logging
+    from ml_lidar_lai.utils.logging_utils import setup_logging
     setup_logging(log_dir=None, level="INFO")
     warnings.filterwarnings("ignore", message=r".*sklearn\.utils\.parallel\.delayed")
     ref = probe_ref(args.version, args.subset)
@@ -910,7 +910,7 @@ def main() -> int:
     pe.add_argument("--subset", default=None,
                     help="z-shift subset whose probe_files.json is predicted (default: the "
                          "series': foliage_max75_zshift; exp22 all_stands_zshift); the data root "
-                         "is $DL_LIDAR_LAI_DATA_ROOT or REPO/data")
+                         "is $ML_LIDAR_LAI_DATA_ROOT or REPO/data")
     pe.add_argument("--zshift-root", default=None,
                     help="deprecated: a legacy z-shift root (e.g. data/v2_foliage_max75_zshift, "
                          "mapped by the legacy name map) or a subset folder; sets --version/--subset")

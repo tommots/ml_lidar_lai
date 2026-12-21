@@ -74,8 +74,8 @@ samples:
 # Stand-level splits (docs/WORKFLOW.md §7)
 # =============================================================================
 # The lists of a synthetic subset are data/<version>/subsets/<subset>/splits.json, written by
-# dl-lidar-lai-subset build from configs/datasets/<version>/<subset>.yaml (pinned assignment, code-point sorted
-# version-relative entries); dl-lidar-lai-make-splits refuses dataset: {version} configs and serves data roots
+# ml-lidar-lai-subset build from configs/datasets/<version>/<subset>.yaml (pinned assignment, code-point sorted
+# version-relative entries); ml-lidar-lai-make-splits refuses dataset: {version} configs and serves data roots
 # outside the layout only. The keys below stay for those roots and for reading archived run configs.
 splits:
   output_file: splits.json          # outside the layout: under <output_root>/<samples.output_subdir>

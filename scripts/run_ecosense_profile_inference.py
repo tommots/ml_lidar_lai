@@ -207,7 +207,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_table_trap_groups as tg                                # noqa: E402
 import run_ecosense_mixed_conifer_inference as drv                 # noqa: E402
-from dl_lidar_lai.utils.config import load_config                 # noqa: E402
+from ml_lidar_lai.utils.config import load_config                 # noqa: E402
 
 DEFAULT_ROOT = tg.REPO / "runs" / "ecosense_profiles"
 ROOT = DEFAULT_ROOT                      # set by --out-root (main)
@@ -433,7 +433,7 @@ class _PeakRSS:
 def _keep_indices(keep: list[int]):
     """Run the CLI's checkpoint path on part of its file list while every sample
     keeps its index in the full list, which seeds its point subsample (--dates)."""
-    import dl_lidar_lai.data.dataset as dsmod
+    import ml_lidar_lai.data.dataset as dsmod
     from torch.utils.data import DataLoader, Subset
 
     orig = dsmod.make_loader
@@ -521,9 +521,9 @@ def _verify(new: pd.DataFrame, profile: np.ndarray, stored: pd.DataFrame,
 def _run_pass(m: tg.Method, pass_name: str, traps: list[str], part: Path, device: str,
               dates: list[str] | None, rf_threads: int, workers: int | None,
               only_traps: set[str] | None = None) -> dict:
-    from dl_lidar_lai.cli.ecosense_evaluate import (
+    from ml_lidar_lai.cli.ecosense_evaluate import (
         _evaluate_checkpoint, _evaluate_random_forest)
-    from dl_lidar_lai.utils.seed import seed_all
+    from ml_lidar_lai.utils.seed import seed_all
 
     t0 = time.time()
     pdir = part / pass_name

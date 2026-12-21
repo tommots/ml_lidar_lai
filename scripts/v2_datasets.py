@@ -33,7 +33,7 @@ allow rebuilding the base (docs/DATA.md §4). The commands are read-only:
     configs  [DATASET ...]  check that the fixed configs/generated/v2/<dataset>.yaml equal the
                             specs (stands, split assignment, roots, scan setting, stage settings);
                             writes nothing (--force is refused)
-    verify   SUBSET         dl-lidar-lai-subset verify --version v2 --subset SUBSET (read only;
+    verify   SUBSET         ml-lidar-lai-subset verify --version v2 --subset SUBSET (read only;
                             checks/v2_verify.json is never rewritten)
     done     SUBSET         exit 0 if the subset is built (or frozen) and data/v2/subsets/<s>/
                             subset.json holds its current spec; 3 = not built; 1 = another spec
@@ -41,7 +41,7 @@ allow rebuilding the base (docs/DATA.md §4). The commands are read-only:
 
 SUBSET is a subset of v2 (foliage_max75, all_stands, foliage_max75_zshift, all_stands_zshift);
 the alias names v2_foliage_max75 and v2_all_stands are accepted (layout.LEGACY_ROOTS).
-The data root is $DL_LIDAR_LAI_DATA_ROOT or REPO/data (dl_lidar_lai.data.layout).
+The data root is $ML_LIDAR_LAI_DATA_ROOT or REPO/data (ml_lidar_lai.data.layout).
 """
 from __future__ import annotations
 
@@ -54,8 +54,8 @@ from pathlib import Path
 
 import yaml
 
-from dl_lidar_lai.data import layout as L
-from dl_lidar_lai.data import specs as S
+from ml_lidar_lai.data import layout as L
+from ml_lidar_lai.data import specs as S
 
 REPO = Path(__file__).resolve().parents[1]
 VERSION = "v2"
@@ -74,7 +74,7 @@ RETIRED = {
     "paired": "the scan record of every v2 stand is data/v2/checks/v2_scans.json and stands.csv "
               "(scan_run, scan_dir); the pairing is part of the version build",
     "seed-splits": "the split assignment is pinned in configs/datasets/v2/<subset>.yaml; "
-                   "dl-lidar-lai-subset build writes a new subset's lists",
+                   "ml-lidar-lai-subset build writes a new subset's lists",
 }
 
 
@@ -307,7 +307,7 @@ def cmd_configs(args) -> int:
 
 def cmd_verify(args) -> int:
     name = subset_name(args.subset)
-    cmd = [sys.executable, "-m", "dl_lidar_lai.cli.subset", "verify", "--version", VERSION, "--subset", name]
+    cmd = [sys.executable, "-m", "ml_lidar_lai.cli.subset", "verify", "--version", VERSION, "--subset", name]
     print("$ " + " ".join(cmd), flush=True)
     return subprocess.run(cmd, cwd=str(REPO)).returncode
 

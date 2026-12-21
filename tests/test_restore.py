@@ -1,4 +1,4 @@
-"""Tests of ``dl-lidar-lai-subset restore`` (``data.restore``): the derived sample files that
+"""Tests of ``ml-lidar-lai-subset restore`` (``data.restore``): the derived sample files that
 checks/files.sha256 lists and the tree lacks are regenerated, each published only with its listed sha256.
 
 A tiny version ``vt`` (the fixture of test_build_subset.py: 5 stands, real thinned and rotated copies) gets a base
@@ -16,11 +16,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from dl_lidar_lai.cli import subset as SUB
-from dl_lidar_lai.data import build as B
-from dl_lidar_lai.data import content as C
-from dl_lidar_lai.data import layout as L
-from dl_lidar_lai.data import restore as R
+from ml_lidar_lai.cli import subset as SUB
+from ml_lidar_lai.data import build as B
+from ml_lidar_lai.data import content as C
+from ml_lidar_lai.data import layout as L
+from ml_lidar_lai.data import restore as R
 
 from test_build_subset import common, draft_base, run, version, write_child  # noqa: F401 (fixture)
 
@@ -31,7 +31,7 @@ def built(version):  # noqa: F811
     v = version
     draft_base(v)
     assert run("build", *common(v), "--subset", "base") == 0
-    from dl_lidar_lai.data import specs as S
+    from ml_lidar_lai.data import specs as S
 
     parent = S.load_subset("vt", "base", v["specs"], resolve=False)
     write_child(v, parent)
@@ -101,7 +101,7 @@ def test_restore_round_trip_restores_every_derived_file_with_its_listed_sha256(b
     # dry run: counts, nothing written
     assert rc_of(v) == 0
     out = capsys.readouterr().out
-    assert f"{len(gone)} listed derived file(s) missing" in out and "apply: dl-lidar-lai-subset restore" in out
+    assert f"{len(gone)} listed derived file(s) missing" in out and "apply: ml-lidar-lai-subset restore" in out
     assert tree(v["vd"]) == t0
     # another writer refuses the incomplete tree (why restore exists)
     with pytest.raises(B.Refused, match="do not match the tree"):
@@ -236,7 +236,7 @@ def test_refusals_write_nothing(built, capsys):
         e["numpy"] = "0.0.0"
         return e
 
-    import dl_lidar_lai.data.build as BB
+    import ml_lidar_lai.data.build as BB
     try:
         BB.running_env = drifted
         with pytest.raises(B.EnvDrift):

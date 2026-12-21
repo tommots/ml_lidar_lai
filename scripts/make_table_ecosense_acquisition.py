@@ -29,7 +29,7 @@ Reads the point clouds only; writes nothing next to them.
 Run with the project env:
     python scripts/make_table_ecosense_acquisition.py --date-dir <flight data>/2024_09_20
     (default --date-dir: <ecosense_flights>/2024_09_20, the flights of 2024-09-20; the folder of the flight
-    dates is the upstream location ecosense_flights, src/dl_lidar_lai/utils/upstream.py)
+    dates is the upstream location ecosense_flights, src/ml_lidar_lai/utils/upstream.py)
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ import laspy
 import numpy as np
 import pandas as pd
 
-from dl_lidar_lai.utils import upstream as U
+from ml_lidar_lai.utils import upstream as U
 
 REPO = Path(__file__).resolve().parents[1]
 DEFAULT_DATE_DIR = U.get("ecosense_flights") / "2024_09_20"

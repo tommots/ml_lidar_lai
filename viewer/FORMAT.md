@@ -139,11 +139,11 @@ test split; `provenance.training_data` names the z-shift subset folder
 manifest's `provenance.inputs.splits` also lists that subset's `splits.json`.
 
 A synthetic manifest's `provenance.inputs` names the files of the dataset resolver
-(`dl_lidar_lai.data.layout`; `docs/DATA.md` §8): the subsets' `data/<version>/subsets/<subset>/splits.json`
+(`ml_lidar_lai.data.layout`; `docs/DATA.md` §8): the subsets' `data/<version>/subsets/<subset>/splits.json`
 and the version's base files `data/<version>/filtered_pc/<stand>/combined_points_classified_zmin1m.las`,
 `data/<version>/samples/<stand>` (also the truth layer's `provenance.samples`),
 `data/<version>/voxels_1m/<stand>/<stand>.zarr` and `data/<version>/voxels_1m/stands_index.csv`.
-Paths are relative to the repository, or absolute when `DL_LIDAR_LAI_DATA_ROOT` puts the data
+Paths are relative to the repository, or absolute when `ML_LIDAR_LAI_DATA_ROOT` puts the data
 elsewhere.
 
 `default_layer` is the Feature-MLP of the item's models: exp21d, else exp22d (the test stands of

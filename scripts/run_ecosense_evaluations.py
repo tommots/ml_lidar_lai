@@ -45,7 +45,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 PYBIN = sys.executable  # the evaluations run in the interpreter of this script
-EVAL_CLI = "dl_lidar_lai.cli.ecosense_evaluate"
+EVAL_CLI = "ml_lidar_lai.cli.ecosense_evaluate"
 
 
 def training_state(run_dir: Path) -> tuple[str, str]:
@@ -128,12 +128,12 @@ def policy_mismatch(summary_path: Path, cfg: dict) -> str:
 
 
 def _load(cfg_path: str):
-    from dl_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.utils.config import load_config
     return load_config(str(REPO / cfg_path) if not Path(cfg_path).is_absolute() else cfg_path)
 
 
 def _out_subdir(cfg: dict, source_label: str) -> str:
-    from dl_lidar_lai.cli.ecosense_evaluate import _build_out_subdir_name
+    from ml_lidar_lai.cli.ecosense_evaluate import _build_out_subdir_name
     eco_eval = cfg.get("eval") or {}
     return str(eco_eval.get("out_subdir") or _build_out_subdir_name(cfg, source_label))
 

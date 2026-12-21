@@ -264,11 +264,11 @@ def _gpu(a: argparse.Namespace):
 
 def _predict_neural(torch, run: str, files: list[str], batch_size: int, workers: int) -> pd.DataFrame:
     sys.path.insert(0, str(REPO / "src"))
-    from dl_lidar_lai.data.dataset import FeatureConfig, OnTheFlyAug, make_loader
-    from dl_lidar_lai.models import build_model, model_needs_hand_feats
-    from dl_lidar_lai.models.column_cap import top_bin_min_returns_from_model_cfg
-    from dl_lidar_lai.training.evaluate import collect_predictions
-    from dl_lidar_lai.utils.config import load_run_config, resolve_n_z
+    from ml_lidar_lai.data.dataset import FeatureConfig, OnTheFlyAug, make_loader
+    from ml_lidar_lai.models import build_model, model_needs_hand_feats
+    from ml_lidar_lai.models.column_cap import top_bin_min_returns_from_model_cfg
+    from ml_lidar_lai.training.evaluate import collect_predictions
+    from ml_lidar_lai.utils.config import load_run_config, resolve_n_z
 
     ckpt = REPO / "runs" / run / "best.pt"
     cfg, _ = load_run_config(ckpt)
@@ -298,7 +298,7 @@ def _predict_rf(run: str, files: list[str], jobs: int) -> pd.DataFrame:
     sys.path.insert(0, str(REPO / "src"))
     import joblib
 
-    from dl_lidar_lai.models.baselines import score_baseline
+    from ml_lidar_lai.models.baselines import score_baseline
     model = joblib.load(REPO / "runs" / run / "model.joblib")
     for est in (model.rf_total_, model.rf_profile_):
         est.n_jobs = jobs

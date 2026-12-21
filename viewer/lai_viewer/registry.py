@@ -32,7 +32,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from dl_lidar_lai.data.layout import DatasetRef
+from ml_lidar_lai.data.layout import DatasetRef
 
 from .config import RUNS, SYNTHETIC_DATA
 
@@ -48,7 +48,7 @@ TIERS = {1: "", 2: "", 3: ""}
 
 
 def _dataset(version: str, subset: str) -> DatasetRef:
-    """A synthetic dataset of the data layout (``dl_lidar_lai.data.layout``):
+    """A synthetic dataset of the data layout (``ml_lidar_lai.data.layout``):
     ``data/<version>/`` (the base folders filtered_pc, voxels_1m, samples, ...) and its subset
     ``data/<version>/subsets/<subset>/`` (splits.json, ...), under ``config.SYNTHETIC_DATA``."""
     return DatasetRef(version, subset, SYNTHETIC_DATA)

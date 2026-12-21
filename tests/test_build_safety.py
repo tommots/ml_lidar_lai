@@ -26,11 +26,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_build import _tiny_las  # noqa: E402
 from test_build_subset import (STANDS, ZBLOCK, common, draft_base, run, version, write_child)  # noqa: E402,F401
 
-from dl_lidar_lai.cli import subset as SUB  # noqa: E402
-from dl_lidar_lai.data import build as B  # noqa: E402
-from dl_lidar_lai.data import layout as L  # noqa: E402
-from dl_lidar_lai.data import specs as S  # noqa: E402
-from dl_lidar_lai.preprocessing import zshift as zs  # noqa: E402
+from ml_lidar_lai.cli import subset as SUB  # noqa: E402
+from ml_lidar_lai.data import build as B  # noqa: E402
+from ml_lidar_lai.data import layout as L  # noqa: E402
+from ml_lidar_lai.data import specs as S  # noqa: E402
+from ml_lidar_lai.preprocessing import zshift as zs  # noqa: E402
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
@@ -103,7 +103,7 @@ def _upstream(v, tmp_path: Path, stands) -> tuple[Path, Path]:
 def _stage(module: str, argv: list[str], monkeypatch) -> int:
     import importlib
 
-    mod = importlib.import_module(f"dl_lidar_lai.cli.{module}")
+    mod = importlib.import_module(f"ml_lidar_lai.cli.{module}")
     monkeypatch.setattr(sys, "argv", [module, *argv])
     return mod.main()
 
@@ -178,8 +178,8 @@ KILLER = r"""
 import os, signal, sys
 import numpy
 from pathlib import Path
-from dl_lidar_lai.cli import subset as SUB
-from dl_lidar_lai.data import layout as L
+from ml_lidar_lai.cli import subset as SUB
+from ml_lidar_lai.data import layout as L
 real = numpy.savez_compressed
 n = {"k": 0}
 def killer(fh, **kw):
@@ -272,8 +272,8 @@ def test_a_build_killed_inside_its_record_update_is_finished_by_the_same_build(v
 
 
 def test_a_pack_that_fails_on_a_later_split_records_the_finished_ones(version, monkeypatch, tmp_path):
-    from dl_lidar_lai.cli import pack_zarr as PZ
-    from dl_lidar_lai.data import pack_zarr as P
+    from ml_lidar_lai.cli import pack_zarr as PZ
+    from ml_lidar_lai.data import pack_zarr as P
 
     v = version
     draft_base(v)
@@ -540,7 +540,7 @@ def test_verify_checks_the_stores_of_new_subsets(version):
 def test_a_copy_without_zarr_and_internal_verifies_and_a_repack_restores_its_records(version, tmp_path, monkeypatch):
     import shutil
 
-    from dl_lidar_lai.cli import pack_zarr as PZ
+    from ml_lidar_lai.cli import pack_zarr as PZ
 
     v = version
     B.publish_bytes(v["vd"] / "_internal" / "records" / "old" / "x.json", b"{}\n")
@@ -782,9 +782,9 @@ def test_a_relative_root_is_accepted(version, monkeypatch):
 def test_train_never_retrains_over_a_finished_run_and_overwrite_keeps_its_files(tmp_path, monkeypatch):
     from test_train_eval_helpers import make_dataset, run_cfg
 
-    import dl_lidar_lai.utils.manifest as M
-    from dl_lidar_lai.training.inputs import InputError
-    from dl_lidar_lai.training.train import train
+    import ml_lidar_lai.utils.manifest as M
+    from ml_lidar_lai.training.inputs import InputError
+    from ml_lidar_lai.training.train import train
 
     data = tmp_path / "data"
     data.mkdir()
@@ -809,8 +809,8 @@ def test_train_never_retrains_over_a_finished_run_and_overwrite_keeps_its_files(
 def test_a_config_with_pinned_lists_refuses_another_data_root(tmp_path, monkeypatch):
     from test_train_eval_helpers import make_dataset, run_cfg
 
-    from dl_lidar_lai.training.inputs import InputError, check_pinned, load_run_lists
-    from dl_lidar_lai.training.train import train
+    from ml_lidar_lai.training.inputs import InputError, check_pinned, load_run_lists
+    from ml_lidar_lai.training.train import train
 
     data = tmp_path / "data"
     data.mkdir()
@@ -880,8 +880,8 @@ def test_verify_requires_a_union_index_row_for_every_planned_file_in_the_base(ve
 
 
 def test_a_pack_stopped_between_a_store_and_its_store_info_is_resumed(version, tmp_path, monkeypatch):
-    from dl_lidar_lai.cli import pack_zarr as PZ
-    from dl_lidar_lai.data import pack_zarr as P
+    from ml_lidar_lai.cli import pack_zarr as PZ
+    from ml_lidar_lai.data import pack_zarr as P
 
     v = version
     draft_base(v)

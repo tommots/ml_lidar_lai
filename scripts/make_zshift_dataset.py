@@ -5,7 +5,7 @@ Why z-shift
 -----------
 Synthetic training labels end at ~32 m (in ``foliage_max75`` the highest canopy-top bin is 15, i.e. 30-32 m), so
 every model trained on them predicts almost no LAI above ~30 m, while ECOSENSE crowns reach ~38 m. A z-shift subset
-adds label-consistent z-shifted copies (points and profile move together, ``dl_lidar_lai.preprocessing.zshift``)
+adds label-consistent z-shifted copies (points and profile move together, ``ml_lidar_lai.preprocessing.zshift``)
 of the footprints of the tallest train and val stands; its test list stays the parent's, file for file.
 
 Layout (docs/DATA.md §3; the transform: docs/DESIGN.md §3.4)
@@ -34,7 +34,7 @@ Writers refuse legacy dataset roots (data/<ds>_zshift). The work is split in two
              (checks/files.sha256, checks/records.sha256, VERSION.json integrity and append log), all under the
              version lock and the environment guard.
 
-``dl-lidar-lai-subset build --version V --subset S`` runs both and writes the subset folder (lists, probe list, plan,
+``ml-lidar-lai-subset build --version V --subset S`` runs both and writes the subset folder (lists, probe list, plan,
 index, subset.json); use this script to inspect a plan or to compute a plan on its own.
 
 Usage
@@ -53,11 +53,11 @@ from typing import Sequence
 
 import numpy as np
 
-from dl_lidar_lai.data import build as B
-from dl_lidar_lai.data import layout as L
-from dl_lidar_lai.data import specs as S
-from dl_lidar_lai.preprocessing import zshift as zs
-from dl_lidar_lai.utils.logging_utils import get_logger, setup_logging
+from ml_lidar_lai.data import build as B
+from ml_lidar_lai.data import layout as L
+from ml_lidar_lai.data import specs as S
+from ml_lidar_lai.preprocessing import zshift as zs
+from ml_lidar_lai.utils.logging_utils import get_logger, setup_logging
 
 REPO = Path(__file__).resolve().parents[1]
 _log = get_logger("make_zshift_dataset")
@@ -98,7 +98,7 @@ def label_height_table(ctb_src: np.ndarray, ctb_new: np.ndarray, bin_h: int, *, 
 # =============================================================================
 def subset_plan(ref: L.DatasetRef, specs_root: str | None = None) -> tuple[list[zs.PlanRow], dict]:
     """The plan of the z-shift subset ``ref`` (reads the specs and the parent's splits.json; writes nothing)."""
-    from dl_lidar_lai.cli.subset import load_ctx, make_plan, read_raw_lists
+    from ml_lidar_lai.cli.subset import load_ctx, make_plan, read_raw_lists
 
     ctx = load_ctx(ref, specs_root)
     if not ctx.is_zshift:
@@ -166,7 +166,7 @@ def compute(ref: L.DatasetRef, plan: Sequence[zs.PlanRow], *, thin: Sequence[int
             event: dict | None = None, version_spec_path: Path | None = None) -> dict:
     """Compute the missing files of an explicit plan into data/<v> and update the version records (and the
     integrity block of the version spec file ``version_spec_path``, so spec and VERSION.json stay equal)."""
-    from dl_lidar_lai.cli.subset import missing_union_rows, planned_outputs
+    from ml_lidar_lai.cli.subset import missing_union_rows, planned_outputs
 
     tasks, counts = zs.compute_tasks(ref.version_dir, plan, thin_pcts=thin, angles=angles, seed=seed,
                                      bin_height_m=bin_height_m)

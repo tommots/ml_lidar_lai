@@ -125,7 +125,7 @@ LEAKS: list[tuple[str, str, int, tuple[str, ...] | None]] = [
     ("email", r"[\w.+-]+@[\w-]+\.[a-z]{2,}", re.I, None),
     ("ai", r"claude|anthropic|chatgpt|openai|copilot|co-authored|\bLLM\b", re.I, None),
     ("ai-word", r"\bAI\b", 0, None),
-    ("internal", r"\bexp\d|\bv2\b|re-?scans?\b|pulse10|z-?shift|lai_viewer|dl_lidar_lai|runs/|data/|"
+    ("internal", r"\bexp\d|\bv2\b|re-?scans?\b|pulse10|z-?shift|lai_viewer|ml_lidar_lai|runs/|data/|"
                  r"samples/|\.npz\b|\.zarr\b|\.las\b|gsdata|trap_groups|ecosense_profiles|overleaf|"
                  r"zotero|res16|res32|foliage_max75|all_stands", re.I, None),
     ("history", r"supersed|first generation|default-pulse|\bgen 1\b|not in the paper|since 20\d\d",
@@ -141,7 +141,7 @@ LEAKS: list[tuple[str, str, int, tuple[str, ...] | None]] = [
 # the personal patterns, kept outside the repository: one regular expression per line
 # (case-sensitive), '#' comments; 'allow: <text>' exempts an exact phrase, e.g. an author name in
 # a citation of published work
-PERSONAL = Path.home() / ".config" / "dl_lidar_lai" / "leak_patterns.txt"
+PERSONAL = Path.home() / ".config" / "ml_lidar_lai" / "leak_patterns.txt"
 TEXT_SUFFIXES = (".html", ".js", ".css", ".json", ".md", ".txt", ".cff", ".yml", ".yaml")
 
 

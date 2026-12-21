@@ -3,13 +3,13 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "dl_lidar_lai"
+name = "ml_lidar_lai"
 version = "0.1.0"
 description = "Deep learning for LAI estimation from UAV LiDAR (DJI L2), trained on Helios++ + growpy synthetic data."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "dl_lidar_lai contributors" }]
+authors = [{ name = "ml_lidar_lai contributors" }]
 dependencies = [
     "numpy>=1.26",
     "scipy>=1.11",
@@ -29,33 +29,33 @@ dependencies = [
 ]
 
 [project.scripts]
-dl-lidar-lai-check-data       = "dl_lidar_lai.cli.check_data:main"
-dl-lidar-lai-filter-ground    = "dl_lidar_lai.cli.filter_ground:main"
-dl-lidar-lai-voxelize         = "dl_lidar_lai.cli.voxelize:main"
-dl-lidar-lai-make-samples     = "dl_lidar_lai.cli.make_samples:main"
-dl-lidar-lai-augment-zshift   = "dl_lidar_lai.cli.augment_zshift:main"
-dl-lidar-lai-augment-thin     = "dl_lidar_lai.cli.augment_thin:main"
-dl-lidar-lai-augment-rotate   = "dl_lidar_lai.cli.augment_rotate:main"
-dl-lidar-lai-make-splits      = "dl_lidar_lai.cli.make_splits:main"
-dl-lidar-lai-subset           = "dl_lidar_lai.cli.subset:main"
-dl-lidar-lai-train            = "dl_lidar_lai.cli.train:main"
-dl-lidar-lai-evaluate         = "dl_lidar_lai.cli.evaluate:main"
-dl-lidar-lai-baselines        = "dl_lidar_lai.cli.baselines:main"
-dl-lidar-lai-pack-zarr        = "dl_lidar_lai.cli.pack_zarr:main"
-dl-lidar-lai-plot-loss        = "dl_lidar_lai.cli.plot_loss:main"
-dl-lidar-lai-plot-samples     = "dl_lidar_lai.cli.plot_samples:main"
-dl-lidar-lai-plot-npz         = "dl_lidar_lai.cli.plot_npz:main"
-dl-lidar-lai-ecosense-make-samples = "dl_lidar_lai.cli.ecosense_make_samples:main"
-dl-lidar-lai-ecosense-cut-ground   = "dl_lidar_lai.cli.ecosense_cut_ground:main"
-dl-lidar-lai-ecosense-plot-cubes   = "dl_lidar_lai.cli.ecosense_plot_cubes:main"
-dl-lidar-lai-ecosense-evaluate     = "dl_lidar_lai.cli.ecosense_evaluate:main"
-dl-lidar-lai-ecosense-restore      = "dl_lidar_lai.cli.ecosense_restore:main"
+ml-lidar-lai-check-data       = "ml_lidar_lai.cli.check_data:main"
+ml-lidar-lai-filter-ground    = "ml_lidar_lai.cli.filter_ground:main"
+ml-lidar-lai-voxelize         = "ml_lidar_lai.cli.voxelize:main"
+ml-lidar-lai-make-samples     = "ml_lidar_lai.cli.make_samples:main"
+ml-lidar-lai-augment-zshift   = "ml_lidar_lai.cli.augment_zshift:main"
+ml-lidar-lai-augment-thin     = "ml_lidar_lai.cli.augment_thin:main"
+ml-lidar-lai-augment-rotate   = "ml_lidar_lai.cli.augment_rotate:main"
+ml-lidar-lai-make-splits      = "ml_lidar_lai.cli.make_splits:main"
+ml-lidar-lai-subset           = "ml_lidar_lai.cli.subset:main"
+ml-lidar-lai-train            = "ml_lidar_lai.cli.train:main"
+ml-lidar-lai-evaluate         = "ml_lidar_lai.cli.evaluate:main"
+ml-lidar-lai-baselines        = "ml_lidar_lai.cli.baselines:main"
+ml-lidar-lai-pack-zarr        = "ml_lidar_lai.cli.pack_zarr:main"
+ml-lidar-lai-plot-loss        = "ml_lidar_lai.cli.plot_loss:main"
+ml-lidar-lai-plot-samples     = "ml_lidar_lai.cli.plot_samples:main"
+ml-lidar-lai-plot-npz         = "ml_lidar_lai.cli.plot_npz:main"
+ml-lidar-lai-ecosense-make-samples = "ml_lidar_lai.cli.ecosense_make_samples:main"
+ml-lidar-lai-ecosense-cut-ground   = "ml_lidar_lai.cli.ecosense_cut_ground:main"
+ml-lidar-lai-ecosense-plot-cubes   = "ml_lidar_lai.cli.ecosense_plot_cubes:main"
+ml-lidar-lai-ecosense-evaluate     = "ml_lidar_lai.cli.ecosense_evaluate:main"
+ml-lidar-lai-ecosense-restore      = "ml_lidar_lai.cli.ecosense_restore:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"dl_lidar_lai" = ["py.typed"]
+"ml_lidar_lai" = ["py.typed"]
 
 [tool.pytest.ini_options]
 # the main test suite; the viewer's suites (viewer/tests/) need prepared data and run on their own

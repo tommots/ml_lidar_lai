@@ -473,7 +473,7 @@ def _trap_coords(g: pd.DataFrame) -> dict[str, tuple[float, float]]:
 
 def trap_apex(coords: dict[str, tuple[float, float]], cfg: dict) -> dict[str, float]:
     """DTM elevation at each trap (nearest neighbor)."""
-    from dl_lidar_lai.validation.dtm import load_dtm_from_cfg, transform_xy
+    from ml_lidar_lai.validation.dtm import load_dtm_from_cfg, transform_xy
 
     dtm, dcrs = load_dtm_from_cfg(cfg)
     traps = sorted(coords)
@@ -489,7 +489,7 @@ def trap_apex(coords: dict[str, tuple[float, float]], cfg: dict) -> dict[str, fl
 def geometry(ids: np.ndarray, geo_dir: Path, samples_dir: Path, cfg: dict, workers: int,
              rebuild: bool) -> tuple[pd.DataFrame, dict[str, float], dict]:
     """Sample geometry and trap apex for `ids`: from the cache, reading only what is missing."""
-    from dl_lidar_lai.validation.dtm import dtm_config
+    from ml_lidar_lai.validation.dtm import dtm_config
 
     geo_f, apex_f, meta_f = (geo_dir / "sample_geometry.csv", geo_dir / "trap_apex.csv",
                              geo_dir / "geometry_meta.json")
@@ -851,8 +851,8 @@ def main() -> int:
                     help="list what would run and the geometry cache state; write nothing")
     args = ap.parse_args()
 
-    from dl_lidar_lai.cli.ecosense_evaluate import _resolve_samples_dir
-    from dl_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.cli.ecosense_evaluate import _resolve_samples_dir
+    from ml_lidar_lai.utils.config import load_config
 
     t_start = time.time()
     root, out, stored_dir = Path(args.profiles_root), Path(args.out), Path(args.stored_dir)

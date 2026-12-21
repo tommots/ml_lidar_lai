@@ -18,8 +18,8 @@ import yaml
 torch = pytest.importorskip("torch")
 pytest.importorskip("zarr")
 
-from dl_lidar_lai.data import layout as L  # noqa: E402
-from dl_lidar_lai.data.pack_zarr import pack_subset  # noqa: E402
+from ml_lidar_lai.data import layout as L  # noqa: E402
+from ml_lidar_lai.data.pack_zarr import pack_subset  # noqa: E402
 from test_train_eval_helpers import make_dataset, run_cfg, write_cfg  # noqa: E402
 
 P_SSD = L.LEGACY_DATA_PREFIXES[0]   # the data root the archived run configs record
@@ -32,9 +32,9 @@ def _main(module, argv, monkeypatch) -> int:
 
 def test_npz_and_zarr_loaders_give_identical_samples_for_the_subset_lists(tmp_path, monkeypatch):
     """NPZ storage stays equivalent to zarr: same list order, same per-index RNG (on-the-fly aug on)."""
-    from dl_lidar_lai.data.dataset import FeatureConfig, LAISampleDataset, OnTheFlyAug
-    from dl_lidar_lai.data.zarr_dataset import LAISampleZarrDataset
-    from dl_lidar_lai.training.inputs import load_run_lists, zarr_store_path
+    from ml_lidar_lai.data.dataset import FeatureConfig, LAISampleDataset, OnTheFlyAug
+    from ml_lidar_lai.data.zarr_dataset import LAISampleZarrDataset
+    from ml_lidar_lai.training.inputs import load_run_lists, zarr_store_path
 
     monkeypatch.setenv(L.DATA_ROOT_ENV, str(tmp_path / "data"))
     ref = make_dataset(tmp_path / "data")
@@ -57,18 +57,18 @@ def test_npz_and_zarr_loaders_give_identical_samples_for_the_subset_lists(tmp_pa
 
 
 def test_end_to_end_pack_train_evaluate_rf_on_cpu(tmp_path, monkeypatch):
-    from dl_lidar_lai.cli import baselines as rf_cli
-    from dl_lidar_lai.cli import evaluate as ev_cli
-    from dl_lidar_lai.cli import pack_zarr as pack_cli
-    from dl_lidar_lai.cli import train as train_cli
-    import dl_lidar_lai.utils.manifest as M
+    from ml_lidar_lai.cli import baselines as rf_cli
+    from ml_lidar_lai.cli import evaluate as ev_cli
+    from ml_lidar_lai.cli import pack_zarr as pack_cli
+    from ml_lidar_lai.cli import train as train_cli
+    import ml_lidar_lai.utils.manifest as M
 
     monkeypatch.setenv(L.DATA_ROOT_ENV, str(tmp_path / "data"))
     monkeypatch.setattr(M, "git_info", lambda repo: {"available": False, "repo": str(repo)})
     logs = ["--log-dir", str(tmp_path / "logs")]
     ref = make_dataset(tmp_path / "data", version="v2", subset="foliage_max75_zshift", per_stand=4)
 
-    # 1. pack: the subset folder (as dl-lidar-lai-subset build --pack does, holding the version lock) ...
+    # 1. pack: the subset folder (as ml-lidar-lai-subset build --pack does, holding the version lock) ...
     done = pack_subset(ref, lock_held=True, workers=2)
     assert sorted(done) == ["test", "train", "val"]
     # ... and a verification copy through the CLI: the same bytes

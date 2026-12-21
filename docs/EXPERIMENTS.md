@@ -5,7 +5,7 @@ configurations, the drivers that train and evaluate a series, the evaluation sum
 the generators of the figures and tables. The pipeline stages these scripts call are documented in
 docs/WORKFLOW.md (the ECOSENSE evaluation in docs/WORKFLOW.md §13), the synthetic and the real data in docs/DATA.md.
 
-All scripts run from the repository root in the `dl_lidar_lai` environment; `$PY` in the commands below is its
+All scripts run from the repository root in the `ml_lidar_lai` environment; `$PY` in the commands below is its
 Python interpreter. The drivers default to that interpreter and accept another one through `PY`.
 
 ## 1. Overview
@@ -178,13 +178,13 @@ ONLY="exp22d exp22 exp22b" bash scripts/train_exp21.sh
 bash scripts/status_exp21.sh --watch                        # read-only status of the running driver
 ```
 
-The training subset must be built and packed (`dl-lidar-lai-subset verify` passes, docs/DATA.md §5, §7); the train
+The training subset must be built and packed (`ml-lidar-lai-subset verify` passes, docs/DATA.md §5, §7); the train
 and eval stages stop with a message otherwise. The stages run in this order (`STAGES`, default
 `train eval ecosense score diag`):
 
 | Stage | Steps | Outputs |
 |---|---|---|
-| `train` | the deep models with DDP under `torchrun` on `TRAIN_GPUS`, then the Random Forests on the CPU (`dl-lidar-lai-baselines` fits and scores the synthetic test split) | `runs/<run>/` |
+| `train` | the deep models with DDP under `torchrun` on `TRAIN_GPUS`, then the Random Forests on the CPU (`ml-lidar-lai-baselines` fits and scores the synthetic test split) | `runs/<run>/` |
 | `eval` | the deep models on the synthetic test split; every model, its sibling and its peer on the probe set of the subset (z-shifted copies of the test footprints, `scripts/score_exp18.py probe-eval`); the synthetic and probe summary (`score_exp18.py --parts synthetic probe`) | `runs/<run>/eval/`, `runs/zshift_probe_v2/<key>/` (exp22: `runs/zshift_probe_v2_all/`), `runs/summary/<series>/` |
 | `ecosense` | the three runners of §6: the positions of `eval.litter_traps`, the other positions, the per-sample profiles at all positions | `runs/<run>/ecosense_validation_*/`, `runs/ecosense_mixed_conifer_traps/<key>/`, `runs/ecosense_profiles/<key>/` |
 | `score` | `scripts/score_exp18.py --series <series>` | `runs/summary/exp21/` or `runs/summary/exp22/` |
@@ -244,7 +244,7 @@ first three scripts below; the others serve the scoring and the analyses.
 
 | Script | Purpose | Output |
 |---|---|---|
-| `scripts/run_ecosense_evaluations.py` | Runs `dl-lidar-lai-ecosense-evaluate` for the checkpoints of `--runs`, the Random Forests of the baselines configurations of `--rf-configs` (default none) and the Beer-Lambert baseline (docs/WORKFLOW.md §13.6) on the positions of `eval.litter_traps`, one subprocess per job on one GPU (`--gpu`). `--runs` is required and may be given without names; a call without it stops with a usage error. Runs that do not exist and baselines configurations that cannot be loaded are reported as MISSING, evaluations with a `summary.json` as DONE (`--force` redoes them); `--skip-beer-lambert` leaves out the Beer-Lambert job, `--dry-run` lists the jobs. | `runs/<run>/ecosense_validation_*/`, `runs/<experiment.name>/random_forest/ecosense_validation_*/`, `runs/ecosense_baselines/beer_lambert/` |
+| `scripts/run_ecosense_evaluations.py` | Runs `ml-lidar-lai-ecosense-evaluate` for the checkpoints of `--runs`, the Random Forests of the baselines configurations of `--rf-configs` (default none) and the Beer-Lambert baseline (docs/WORKFLOW.md §13.6) on the positions of `eval.litter_traps`, one subprocess per job on one GPU (`--gpu`). `--runs` is required and may be given without names; a call without it stops with a usage error. Runs that do not exist and baselines configurations that cannot be loaded are reported as MISSING, evaluations with a `summary.json` as DONE (`--force` redoes them); `--skip-beer-lambert` leaves out the Beer-Lambert job, `--dry-run` lists the jobs. | `runs/<run>/ecosense_validation_*/`, `runs/<experiment.name>/random_forest/ecosense_validation_*/`, `runs/ecosense_baselines/beer_lambert/` |
 | `scripts/run_ecosense_mixed_conifer_inference.py` | Predicts the methods of the registry (`--tiers`, default 1 to 4; `--only`) at the positions not in `eval.litter_traps`, on all flight dates, and stores the predictions (`--dry-run`). `scripts/run_ecosense_mixed_conifer_inference.sh` starts it detached. | `runs/ecosense_mixed_conifer_traps/<key>/` |
 | `scripts/run_ecosense_profile_inference.py` | Stores the per-sample vertical profiles of the learned models of the registry (`--tiers`, default 1 to 3) at all 24 positions and flight dates (`--gpus`, `--dry-run`). `scripts/run_ecosense_profile_inference.sh` starts it detached. | `runs/ecosense_profiles/<key>/` |
 | `scripts/run_plot_gap_baseline.py` | The plot-scale gap-fraction baseline: one LAI per position and date from the cubes. | `runs/ecosense_baselines/plot_gap/<name>/` |
@@ -497,10 +497,10 @@ published data. Every other generator of this section runs on it.
 | The ECOSENSE site | `plot_ecosense_site.py` | the orthophoto and the photographs of the positions and field instruments |
 | Covered area and point density of one acquisition date | `make_table_ecosense_acquisition.py` | the merged flight point clouds of that date |
 
-These generators find the inputs outside the repository through five locations (`src/dl_lidar_lai/utils/upstream.py`):
+These generators find the inputs outside the repository through five locations (`src/ml_lidar_lai/utils/upstream.py`):
 `growpy` (the growpy repository), `growpy_python` (the interpreter of its environment), `helios` (the HELIOS++ tree
 and its scan output), `ecosense_flights` (the folder of the flight dates) and `ecosense_dhp` (the hemispherical
-photos). Each is set by the environment variable `DL_LIDAR_LAI_<NAME>`, for example `DL_LIDAR_LAI_GROWPY`, or by
+photos). Each is set by the environment variable `ML_LIDAR_LAI_<NAME>`, for example `ML_LIDAR_LAI_GROWPY`, or by
 `upstream.<name>` in the untracked file `configs/local.yaml`; a generator that needs an unset one stops and names it.
 
 ## 10. Utilities

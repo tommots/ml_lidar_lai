@@ -15,7 +15,7 @@ import pytest
 # --------------------------------------------------------------------------- #
 
 def test_voxelgrid_indexing():
-    from dl_lidar_lai.preprocessing.voxelize import VoxelGrid, compute_grid
+    from ml_lidar_lai.preprocessing.voxelize import VoxelGrid, compute_grid
 
     g = compute_grid(
         np.array([0.0, 0.0]),
@@ -48,7 +48,7 @@ def test_leaf_aggregation_rule():
 
 
 def test_sample_spec_validation():
-    from dl_lidar_lai.preprocessing.samples import SampleSpec
+    from ml_lidar_lai.preprocessing.samples import SampleSpec
     # Full input column to max_height_m, xy stride only.
     s = SampleSpec(
         context_size_xy=6,
@@ -76,7 +76,7 @@ def test_zshift_label_consistent(tmp_path: Path):
 
     Full coverage: ``tests/test_zshift.py``.
     """
-    from dl_lidar_lai.preprocessing.zshift import ZSHIFT_KEY, shift_sample_npz
+    from ml_lidar_lai.preprocessing.zshift import ZSHIFT_KEY, shift_sample_npz
 
     n_z = 25
     prof = np.zeros(n_z, dtype=np.float32)
@@ -118,7 +118,7 @@ def test_zshift_label_consistent(tmp_path: Path):
 
 
 def test_yaw_rotation_round_trip():
-    from dl_lidar_lai.preprocessing.rotate import rotate_points
+    from ml_lidar_lai.preprocessing.rotate import rotate_points
     pts = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], dtype=np.float32)
     out = rotate_points(pts, 360.0, center=np.zeros(3))
     np.testing.assert_allclose(out, pts, atol=1e-5)
@@ -129,7 +129,7 @@ def test_yaw_rotation_round_trip():
 # --------------------------------------------------------------------------- #
 
 def test_stand_split_no_leakage(tmp_path: Path):
-    from dl_lidar_lai.splits.stand_split import build_splits
+    from ml_lidar_lai.splits.stand_split import build_splits
 
     # Build 6 fake stands with 2 "samples" each + an "augmented" copy
     roots = []
@@ -181,7 +181,7 @@ def test_stand_split_no_leakage(tmp_path: Path):
 
 def test_pointnet2_forward():
     torch = pytest.importorskip("torch")
-    from dl_lidar_lai.models.pointnet2 import build_model
+    from ml_lidar_lai.models.pointnet2 import build_model
     cfg = {
         "name": "pointnet2_ssg",
         "in_channels": 3,
@@ -211,7 +211,7 @@ def test_pointnet2_forward():
 def test_pointnet_forward():
     """Vanilla PointNet: flat encoder, same forward contract as PN++."""
     torch = pytest.importorskip("torch")
-    from dl_lidar_lai.models import build_model
+    from ml_lidar_lai.models import build_model
     cfg = {
         "name": "pointnet",
         "in_channels": 5,
@@ -240,7 +240,7 @@ def test_pointnet_forward():
 def test_kpconv_forward():
     """Rigid KPConv encoder: same forward contract as PN++."""
     torch = pytest.importorskip("torch")
-    from dl_lidar_lai.models import build_model
+    from ml_lidar_lai.models import build_model
     cfg = {
         "name": "kpconv",
         "in_channels": 5,
@@ -268,7 +268,7 @@ def test_kpconv_forward():
 
 def test_combined_loss():
     torch = pytest.importorskip("torch")
-    from dl_lidar_lai.training.losses import loss_from_config
+    from ml_lidar_lai.training.losses import loss_from_config
     L = loss_from_config({"kind": "huber", "huber_delta": 0.2,
                           "weight_profile": 1.0, "weight_total": 0.5})
     p_hat = torch.tensor([[0.4, 0.6], [0.1, 0.2]])
@@ -284,7 +284,7 @@ def test_combined_loss():
 # --------------------------------------------------------------------------- #
 
 def test_config_include_resolution(tmp_path: Path):
-    from dl_lidar_lai.utils.config import load_config
+    from ml_lidar_lai.utils.config import load_config
 
     base = tmp_path / "data.yaml"
     base.write_text("output_root: /tmp/x\nmesh_root: /tmp/m\n")
@@ -303,7 +303,7 @@ def test_gt_interpolation_does_not_extrapolate():
     ground truth for flights that precede or follow all measurements.
     """
     import pandas as pd
-    from dl_lidar_lai.validation.eval import interpolate_ground_truth_to_model_dates
+    from ml_lidar_lai.validation.eval import interpolate_ground_truth_to_model_dates
 
     gt = pd.DataFrame({
         "lt": ["LT11"] * 3,
@@ -343,7 +343,7 @@ def test_gt_interpolation_does_not_extrapolate():
 def test_gt_interpolation_max_gap_days():
     """Interpolation across a long campaign gap can be rejected, and is off by default."""
     import pandas as pd
-    from dl_lidar_lai.validation.eval import interpolate_ground_truth_to_model_dates
+    from ml_lidar_lai.validation.eval import interpolate_ground_truth_to_model_dates
 
     # 87-day leaf-off gap (2024-12-16 .. 2025-03-13), then a 31-day one.
     gt = pd.DataFrame({
@@ -381,7 +381,7 @@ def test_hdhp_incomplete_period_carries_previous_baseline(tmp_path):
     preceding leaf-off minimum is the better estimate.
     """
     import pandas as pd
-    from dl_lidar_lai.validation.eval import load_harmonized_dhp
+    from ml_lidar_lai.validation.eval import load_harmonized_dhp
 
     # period 0 ends at leaf-off (0.5); period 1 is still greening up (1.0 min).
     csv = tmp_path / "pai.csv"
@@ -423,7 +423,7 @@ def test_shortterm_window_clips_to_reference_span():
     the full model record squeezes the comparison into a sliver of the axis.
     """
     import pandas as pd
-    from dl_lidar_lai.validation.eval import shortterm_window
+    from ml_lidar_lai.validation.eval import shortterm_window
 
     merged = pd.DataFrame({
         "lt": ["LT11"] * 5,
@@ -448,7 +448,7 @@ def test_longterm_outputs_plot_uncalibrated_only(tmp_path):
     provenance.
     """
     import pandas as pd
-    from dl_lidar_lai.validation.eval import write_longterm_outputs
+    from ml_lidar_lai.validation.eval import write_longterm_outputs
 
     dates = ["2024-09-20", "2024-10-20", "2024-11-20"]
     paired = pd.DataFrame({"lt": ["LT11"] * 3, "date": dates,

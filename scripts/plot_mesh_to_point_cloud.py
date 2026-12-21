@@ -92,7 +92,7 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
 import plot_grove_meshes as G  # noqa: E402  palette, light, ratios and compose helpers
-from dl_lidar_lai.utils import upstream as U  # noqa: E402
+from ml_lidar_lai.utils import upstream as U  # noqa: E402
 import plot_methods_overview as MO  # noqa: E402  color map and height scale of its clouds
 
 OUT = REPO / "runs" / "summary" / "mesh_to_point_cloud"

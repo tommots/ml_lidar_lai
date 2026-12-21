@@ -10,7 +10,7 @@ exp18 tests two changes to the vertical LAI profiles predicted on ECOSENSE at on
     stands (the z-shift subset v1/foliage_max75_zshift; docs/DATA.md §3), so the
     synthetic labels reach ~40 m instead of ~32 m;
   * LAI cap: no LAI in any 2 m bin above the highest bin with >= 3 returns in the
-    footprint column (``src/dl_lidar_lai/models/column_cap.py``), built into the models.
+    footprint column (``src/ml_lidar_lai/models/column_cap.py``), built into the models.
 
 Each exp18 run is its exp16 sibling with only these changes, so a difference in the
 results is attributable to them:
@@ -132,8 +132,8 @@ from pathlib import Path
 
 import yaml
 
-from dl_lidar_lai.data import layout as L
-from dl_lidar_lai.data import specs as S
+from ml_lidar_lai.data import layout as L
+from ml_lidar_lai.data import specs as S
 
 REPO = Path(__file__).resolve().parents[1]
 GEN = REPO / "configs" / "generated"
@@ -554,7 +554,7 @@ def verify(e: Entry, cfg: dict, src: dict, *, smoke: bool) -> list[tuple]:
         ((cfg.get("baselines") or {}).get("random_forest") or {}).get("column_cap")
     if cap != CAP:
         raise SystemExit(f"{e.key}: column_cap {cap} != {CAP}")
-    from dl_lidar_lai.models.column_cap import column_cap_from_cfg   # same parser as the runs
+    from ml_lidar_lai.models.column_cap import column_cap_from_cfg   # same parser as the runs
     if not column_cap_from_cfg(cap).enabled:
         raise SystemExit(f"{e.key}: the LAI cap does not parse as enabled")
     if e.kind == "train":
@@ -592,7 +592,7 @@ def main() -> int:
                          "<version>_<subset>_<key>... (the existing names never change)")
     ap.add_argument("--data-root", default=None,
                     help="data root written to dataset.root (default: none, i.e. "
-                         "$DL_LIDAR_LAI_DATA_ROOT or REPO/data when the run starts; smoke: its "
+                         "$ML_LIDAR_LAI_DATA_ROOT or REPO/data when the run starts; smoke: its "
                          "scratch root)")
     ap.add_argument("--zshift-root", default=None,
                     help="deprecated: a legacy z-shift root (data/v2_foliage_max75_zshift, read "
@@ -650,7 +650,7 @@ def main() -> int:
 
     if args.list:
         built_note = "" if ref.splits_file.is_file() else \
-            f"  (NOT BUILT YET under {ref.root}: dl-lidar-lai-subset build --version {ref.version} " \
+            f"  (NOT BUILT YET under {ref.root}: ml-lidar-lai-subset build --version {ref.version} " \
             f"--subset {ref.subset} --pack)"
         if args.series == "v2":
             dfn = subset_definition(ref.version, ref.subset)

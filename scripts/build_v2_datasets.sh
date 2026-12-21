@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # Build or verify the subsets of the v2 synthetic dataset (the pulse10 re-scans with the L2-like
-# dead zone; the training data of exp21 / exp23 and exp22) with dl-lidar-lai-subset.
+# dead zone; the training data of exp21 / exp23 and exp22) with ml-lidar-lai-subset.
 #
 # v2 is one dataset version, data/v2/ (docs/DATA.md):
 #   base       filtered_pc, voxels_1m, samples, samples_rotated, samples_thinned and the four
@@ -17,9 +17,9 @@
 # not allow rebuilding it (docs/DATA.md §4): names are immutable, a subset only adds new names
 # (new z-shift copies), and adding stands is a version operation.
 # So this driver builds what is new and verifies what exists, one subset after the other:
-#   lifecycle built / frozen   dl-lidar-lai-subset verify (lists, index order, list sha256,
+#   lifecycle built / frozen   ml-lidar-lai-subset verify (lists, index order, list sha256,
 #                              probe, plan); nothing is written
-#   lifecycle draft (new spec) dl-lidar-lai-subset build [--pack] [--out]: its lists from the
+#   lifecycle draft (new spec) ml-lidar-lai-subset build [--pack] [--out]: its lists from the
 #                              rule and the pinned assignment; a z-shift child computes the
 #                              z-shift copies the base does not hold yet into data/v2/
 #                              (additive, no-clobber), then its subset folder and zarr stores
@@ -42,13 +42,13 @@
 #   PACK=1            a build also packs the zarr stores (--pack); 0: lists only
 #   OUT=<abs dir>     a build writes the subset into OUT/<subset> (--out; a rehearsal; OUT must
 #                     lie outside data/; OUT/<subset> must not exist)
-#   PY=<python>       default: the dl_lidar_lai conda env interpreter
-#   SMOKE_DATA_ROOT   --smoke: the scratch data root (default ${TMPDIR:-/tmp}/dl_lidar_lai_v2_smoke/
-#                     data), exported as DL_LIDAR_LAI_DATA_ROOT; it must hold a scratch copy of v2
+#   PY=<python>       default: the ml_lidar_lai conda env interpreter
+#   SMOKE_DATA_ROOT   --smoke: the scratch data root (default ${TMPDIR:-/tmp}/ml_lidar_lai_v2_smoke/
+#                     data), exported as ML_LIDAR_LAI_DATA_ROOT; it must hold a scratch copy of v2
 #                     (a few stands, copied, never hard-linked); the builders refuse REPO/data
 #   SMOKE_SPECS_ROOT  --smoke: a scratch copy of configs/datasets matching that data root (default
-#                     <SMOKE_DATA_ROOT>/../specs), exported as DL_LIDAR_LAI_SPECS_ROOT with
-#                     DL_LIDAR_LAI_SMOKE=1 (the specs in git are never rewritten by a smoke run)
+#                     <SMOKE_DATA_ROOT>/../specs), exported as ML_LIDAR_LAI_SPECS_ROOT with
+#                     ML_LIDAR_LAI_SMOKE=1 (the specs in git are never rewritten by a smoke run)
 #   Refused when set: DATASETS (use SUBSETS), WAIT, WAIT_MIN,
 #   SHIFT_SETS, PROBE_SHIFTS_FM75, PROBE_SHIFTS_ALL (subset spec parameters), WORKERS,
 #   PACK_WORKERS, SMOKE_STANDS, SMOKE_ROOT
@@ -99,13 +99,13 @@ if [[ -n "$OUT" ]]; then
     echo "OUT must be outside data/: $OUT" >&2; exit 2 ;; esac
 fi
 if (( SMOKE )); then
-  SMOKE_DATA_ROOT="$(realpath -m "${SMOKE_DATA_ROOT:-${TMPDIR:-/tmp}/dl_lidar_lai_v2_smoke/data}")"
+  SMOKE_DATA_ROOT="$(realpath -m "${SMOKE_DATA_ROOT:-${TMPDIR:-/tmp}/ml_lidar_lai_v2_smoke/data}")"
   case "$SMOKE_DATA_ROOT/" in "$REPO"/data/*|"$REPO_REAL"/data/*)
     echo "SMOKE_DATA_ROOT must be a scratch data root outside data/: $SMOKE_DATA_ROOT" >&2; exit 2 ;; esac
   [[ -d "$SMOKE_DATA_ROOT/$VERSION" ]] || {
     echo "SMOKE_DATA_ROOT=$SMOKE_DATA_ROOT holds no $VERSION/ (a scratch copy of a few stands of" \
          "data/$VERSION is made first, never hard links)" >&2; exit 2; }
-  export DL_LIDAR_LAI_DATA_ROOT="$SMOKE_DATA_ROOT"
+  export ML_LIDAR_LAI_DATA_ROOT="$SMOKE_DATA_ROOT"
   # the specs of a scratch data root are a scratch copy too (never the specs in git), and the builders
   # see a smoke run (they refuse REPO/data and the real mount then)
   SMOKE_SPECS_ROOT="$(realpath -m "${SMOKE_SPECS_ROOT:-$(dirname "$SMOKE_DATA_ROOT")/specs}")"
@@ -115,13 +115,12 @@ if (( SMOKE )); then
   [[ -f "$SMOKE_SPECS_ROOT/$VERSION.yaml" ]] || {
     echo "SMOKE_SPECS_ROOT=$SMOKE_SPECS_ROOT holds no $VERSION.yaml (a scratch copy of configs/datasets" \
          "whose integrity matches the scratch data root)" >&2; exit 2; }
-  export DL_LIDAR_LAI_SMOKE=1 DL_LIDAR_LAI_SPECS_ROOT="$SMOKE_SPECS_ROOT"
+  export ML_LIDAR_LAI_SMOKE=1 ML_LIDAR_LAI_SPECS_ROOT="$SMOKE_SPECS_ROOT"
   LOG_DIR="$SMOKE_DATA_ROOT/../logs/v2_datasets"
 fi
 
 DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/ml_lidar_lai/bin/python}"  # the conda env ml_lidar_lai
 
-[[ -x "$DEFAULT_PY" ]] || DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/dl_lidar_lai/bin/python}"  # or one named dl_lidar_lai
 if [[ -z "${PY:-}" ]]; then
   if [[ -n "$DEFAULT_PY" && -x "$DEFAULT_PY" ]]; then PY="$DEFAULT_PY"; else PY="$(command -v python || true)"; fi
 fi
@@ -134,8 +133,8 @@ say() {
 hr()  { say "-------------------------------------------------------------------------------"; }
 fmt() { printf '%dh%02dm' $(( $1 / 3600 )) $(( $1 % 3600 / 60 )); }
 
-if [[ -z "$PY" ]] || ! "$PY" -c "import dl_lidar_lai" >/dev/null 2>&1; then
-  say "FATAL: '${PY:-python}' cannot import dl_lidar_lai; run 'conda activate ml_lidar_lai' or set PY=..."
+if [[ -z "$PY" ]] || ! "$PY" -c "import ml_lidar_lai" >/dev/null 2>&1; then
+  say "FATAL: '${PY:-python}' cannot import ml_lidar_lai; run 'conda activate ml_lidar_lai' or set PY=..."
   exit 1
 fi
 
@@ -143,7 +142,7 @@ fi
 # one line per subset: "<subset> <lifecycle> <extends or -> <subset folder>"
 PLAN_OUT="$("$PY" - "$VERSION" "$ZSHIFT" $SUBSETS 2>&1 <<'PYEOF'
 import sys
-from dl_lidar_lai.data import layout as L, specs as S
+from ml_lidar_lai.data import layout as L, specs as S
 version, zshift, want = sys.argv[1], sys.argv[2] == "1", sys.argv[3:]
 try:
     v = S.load_version(version)
@@ -170,7 +169,7 @@ mapfile -t PLAN <<<"$PLAN_OUT"
 (( ${#PLAN[@]} )) && [[ -n "${PLAN[0]}" ]] || { say "FATAL: nothing selected (SUBSETS='$SUBSETS', ZSHIFT=$ZSHIFT)"; exit 2; }
 
 cmd_of() {   # cmd_of <subset> <lifecycle>: CMD = the builder call for it
-  CMD=("$PY" -m dl_lidar_lai.cli.subset)
+  CMD=("$PY" -m ml_lidar_lai.cli.subset)
   if [[ "$2" == draft ]]; then
     CMD+=(build --version "$VERSION" --subset "$1")
     (( PACK )) && CMD+=(--pack)
@@ -182,7 +181,7 @@ cmd_of() {   # cmd_of <subset> <lifecycle>: CMD = the builder call for it
 
 # ---- dry run: the plan; writes nothing ----------------------------------------------------
 if (( DRY_RUN )); then
-  say "plan ($VERSION, data root ${DL_LIDAR_LAI_DATA_ROOT:-$REPO/data}):"
+  say "plan ($VERSION, data root ${ML_LIDAR_LAI_DATA_ROOT:-$REPO/data}):"
   rc_all=0
   for line in "${PLAN[@]}"; do
     read -r sub life ext dir <<<"$line"
@@ -227,7 +226,7 @@ trap on_pipe PIPE
 hr
 say "build_v2_datasets.sh  (pid $$, host $(hostname))"
 say "version:   $VERSION   subsets: $(for l in "${PLAN[@]}"; do printf '%s ' "${l%% *}"; done)  (pack: $PACK)$( (( SMOKE )) && printf '   SMOKE')"
-say "data root: ${DL_LIDAR_LAI_DATA_ROOT:-$REPO/data}${OUT:+   out: $OUT}"
+say "data root: ${ML_LIDAR_LAI_DATA_ROOT:-$REPO/data}${OUT:+   out: $OUT}"
 say "python:    $PY"
 say "log:       $LOG"
 say "follow:    tail -f $LOG_DIR/build_v2_latest.log"

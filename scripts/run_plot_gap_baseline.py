@@ -1,11 +1,11 @@
 #!/usr/bin/env python
 """Run the plot-scale gap-fraction baseline over the ecosense cubes.
 
-This is the driver for :mod:`dl_lidar_lai.validation.plot_gap_baseline` — the
+This is the driver for :mod:`ml_lidar_lai.validation.plot_gap_baseline` — the
 second, parallel physics baseline that produces **one LAI value per (litter
 trap, date)** by inverting a single gap fraction over a circular plot, with no
 vertical profile. The per-footprint ``BeerLambertBaseline`` runs through
-``dl-lidar-lai-ecosense-evaluate --baseline beer_lambert``.
+``ml-lidar-lai-ecosense-evaluate --baseline beer_lambert``.
 
 Why it reads the cubes, not the packed samples
 ----------------------------------------------
@@ -58,9 +58,9 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from dl_lidar_lai.validation.dtm import load_dtm_from_cfg, transform_xy
-from dl_lidar_lai.validation.ecosense import cube_template, load_lt_coordinates
-from dl_lidar_lai.validation.plot_gap_baseline import (
+from ml_lidar_lai.validation.dtm import load_dtm_from_cfg, transform_xy
+from ml_lidar_lai.validation.ecosense import cube_template, load_lt_coordinates
+from ml_lidar_lai.validation.plot_gap_baseline import (
     PlotGapBaseline, make_plot_gap_baseline, select_plot,
 )
 
@@ -245,7 +245,7 @@ def main() -> None:
 
         # Preserve everything the inversion recorded; refresh only the scores.
         # The long-term track carries datetime.date objects; reuse eval's encoder.
-        from dl_lidar_lai.validation.eval import _json_default
+        from ml_lidar_lai.validation.eval import _json_default
         spath = out_dir / "summary.json"
         summary = json.loads(spath.read_text()) if spath.exists() else {}
         summary.pop("scores", None)            # drop the old nested layout if present
@@ -364,7 +364,7 @@ def main() -> None:
         summary.update(_score_and_plot(cfg, per_lt, out_dir, out_name))
 
     # `default=` matters: the long-term DHP track carries datetime.date objects.
-    from dl_lidar_lai.validation.eval import _json_default
+    from ml_lidar_lai.validation.eval import _json_default
     (out_dir / "summary.json").write_text(
         json.dumps(summary, indent=2, default=_json_default))
 
@@ -400,7 +400,7 @@ def _score_and_plot(cfg: dict, per_lt: pd.DataFrame, out_dir: Path,
     ``validation.eval.write_outputs`` is deliberately not reused: it hard-codes
     both of those plots and requires the profile columns.
     """
-    from dl_lidar_lai.validation.eval import (
+    from ml_lidar_lai.validation.eval import (
         load_lt_results, merge_with_ground_truth,
         interpolate_ground_truth_to_model_dates, outer_merge_with_ground_truth,
         summarize, plot_temporal_per_lt, plot_temporal_combined,
@@ -447,8 +447,8 @@ def _score_and_plot(cfg: dict, per_lt: pd.DataFrame, out_dir: Path,
     lt_cfg = ev.get("longterm_dhp") or {}
     if bool(lt_cfg.get("enabled", False)):
         try:
-            from dl_lidar_lai.cli.ecosense_evaluate import _run_longterm_track
-            from dl_lidar_lai.validation.eval import write_longterm_outputs
+            from ml_lidar_lai.cli.ecosense_evaluate import _run_longterm_track
+            from ml_lidar_lai.validation.eval import write_longterm_outputs
             ex = ev.get("exclude_dates") or {}
             excl = ex.get("HDHP") or ex.get("HDHPLAI") or ex.get("longterm")
             track = _run_longterm_track(

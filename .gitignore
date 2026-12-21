@@ -19,12 +19,12 @@ env/
 !/configs/env/
 
 # Personal info / secrets — never commit (belt-and-suspenders; the real store is
-# ~/.config/dl_lidar_lai/ outside this repo)
+# ~/.config/ml_lidar_lai/ outside this repo)
 *.env
 !environment.yml
 *.secret
 *.local
-# this machine's locations outside the repository (src/dl_lidar_lai/utils/upstream.py)
+# this machine's locations outside the repository (src/ml_lidar_lai/utils/upstream.py)
 /configs/local.yaml
 .secrets/
 zotero.env

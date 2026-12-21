@@ -47,11 +47,11 @@ import zarr
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
 import synthetic_data as SD  # noqa: E402  the synthetic datasets, read through the layout resolver
-from dl_lidar_lai.utils import upstream as U  # noqa: E402
+from ml_lidar_lai.utils import upstream as U  # noqa: E402
 
 # the subsets <name> of the tables: the generation-1 data
 VERSION = "v1"
-GROWPY_INPUT = U.get("growpy") / "data" / "input"   # upstream location growpy (src/dl_lidar_lai/utils/upstream.py)
+GROWPY_INPUT = U.get("growpy") / "data" / "input"   # upstream location growpy (src/ml_lidar_lai/utils/upstream.py)
 OUTDIR = REPO / "runs" / "summary" / "stands"
 
 # composition family (from stand_id) -> its growpy layout CSV basename

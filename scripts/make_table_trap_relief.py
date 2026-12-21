@@ -53,8 +53,8 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
-from dl_lidar_lai.validation.dtm import load_dtm_from_cfg, transform_xy  # noqa: E402
-from dl_lidar_lai.validation.ecosense import (  # noqa: E402
+from ml_lidar_lai.validation.dtm import load_dtm_from_cfg, transform_xy  # noqa: E402
+from ml_lidar_lai.validation.ecosense import (  # noqa: E402
     load_lt_coordinates, spec_from_cfg, footprint_centers, buffer_required_cells,
 )
 

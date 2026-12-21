@@ -28,7 +28,7 @@ def _worker(rank: int, world: int, n: int, port: int, out_dir: str) -> None:
     os.environ["MASTER_PORT"] = str(port)
     dist.init_process_group("gloo", rank=rank, world_size=world)
     try:
-        from dl_lidar_lai.training.train import _gather_val_arrays
+        from ml_lidar_lai.training.train import _gather_val_arrays
         full_total = np.arange(n, dtype=np.float32) * 1.5
         full_prof = np.stack([np.arange(n) + k for k in range(4)], axis=1).astype(np.float32)
         idx = list(DistributedSampler(range(n), num_replicas=world, rank=rank,
@@ -62,7 +62,7 @@ def test_gather_three_ranks_padded(tmp_path):    # 11 samples on 3 ranks: one pa
 
 
 def test_no_ddp_is_identity():
-    from dl_lidar_lai.training.train import _gather_val_arrays
+    from ml_lidar_lai.training.train import _gather_val_arrays
     a, b = np.arange(5.0), np.ones((5, 3))
     out = _gather_val_arrays([a, b], 5)
     assert out[0] is a and out[1] is b

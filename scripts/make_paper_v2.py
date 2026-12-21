@@ -196,7 +196,7 @@ def cmd_trapgroups(_args) -> int:
 def _true_lai_above_cap(path: str) -> tuple[float, float, int]:
     """(label LAI above the LAI cap, total label LAI, top bin) of one footprint sample."""
     import numpy as np
-    from dl_lidar_lai.models.column_cap import column_top_bin
+    from ml_lidar_lai.models.column_cap import column_top_bin
     with np.load(path, allow_pickle=False) as d:
         prof = d["profile_partial_lai"].astype(float)
         tb = column_top_bin(d["points_xyz"], d["prediction_origin_world"], d["prediction_size_m"],
