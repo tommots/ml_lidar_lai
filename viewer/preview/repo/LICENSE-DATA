@@ -1,0 +1,9 @@
+Data license
+
+The data of this repository, catalog.json and the files under cache/, are licensed under the
+{{DATA_LICENSE_NAME}}: {{DATA_LICENSE_URL}}
+{{DATA_LICENSE_EXCEPTION}}
+{{ATTRIBUTION}}
+
+The code (index.html, css/ and js/) is licensed under the MIT License (LICENSE); three.js in
+js/lib/three/ under its own MIT License (js/lib/three/LICENSE).

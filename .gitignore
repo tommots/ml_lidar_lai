@@ -1,0 +1,52 @@
+# Build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# Environments
+.env
+.venv/
+env/
+# ...but keep the env locks of the data versions
+!/configs/env/
+
+# Personal info / secrets — never commit (belt-and-suspenders; the real store is
+# ~/.config/dl_lidar_lai/ outside this repo)
+*.env
+!environment.yml
+*.secret
+*.local
+# this machine's locations outside the repository (src/dl_lidar_lai/utils/upstream.py)
+/configs/local.yaml
+.secrets/
+zotero.env
+**/personal*.md
+
+# Outputs
+runs/
+output/
+outputs/
+/data/
+experimental/
+# the LAI viewer's prepared data (gigabytes, derived from data/ and runs/): never tracked
+/viewer/cache/
+
+# Overleaf manuscript clone (its own git repo; source of truth is Overleaf)
+papers/
+*.log
+*.npz
+*.npy
+*.zarr/
+*.h5
+*.parquet
+*.las
+*.laz
+checkpoints/

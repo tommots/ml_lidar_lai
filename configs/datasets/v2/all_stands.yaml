@@ -1,0 +1,126 @@
+# Subset spec v2/all_stands (configs/datasets/v2/all_stands.yaml): the authority.
+# Written by experimental/data_restructure_2026-11-24/tools/m2_convert.py from data/v2_all_stands (M0 of 2026-11-24T18:18:08+01:00).
+# Lifecycle built: a frozen subset is immutable; a change needs a new name.
+version: v2
+subset: all_stands
+label: all 73 stands
+lifecycle: built
+legacy_root: v2_all_stands
+rule: 'True'
+assignment:
+  seed: 1337
+  ratios:
+    train: 0.7
+    val: 0.15
+    test: 0.15
+  train:
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage025
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage050
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage075
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage100
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage010
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage070
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage100
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage010
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage040
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage070
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage100
+  - stand_4trees_deciduous_dist4m_height10m_dens000_foliage020
+  - stand_4trees_deciduous_dist4m_height10m_dens000_foliage060
+  - stand_4trees_deciduous_dist4m_height10m_dens000_foliage100
+  - stand_4trees_deciduous_dist4m_height10m_dens050_foliage020
+  - stand_4trees_deciduous_dist4m_height10m_dens050_foliage060
+  - stand_4trees_deciduous_dist4m_height10m_dens050_foliage100
+  - stand_4trees_deciduous_dist4m_height10m_dens100_foliage020
+  - stand_4trees_deciduous_dist4m_height10m_dens100_foliage060
+  - stand_4trees_deciduous_dist4m_height15m_dens000_foliage060
+  - stand_4trees_deciduous_dist4m_height15m_dens000_foliage100
+  - stand_4trees_deciduous_dist4m_height15m_dens100_foliage020
+  - stand_4trees_deciduous_dist4m_height15m_dens100_foliage060
+  - stand_4trees_deciduous_dist4m_height15m_dens100_foliage100
+  - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage020
+  - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage100
+  - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage020
+  - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage060
+  - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage100
+  - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage033
+  - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage067
+  - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage067
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage001
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage067
+  - stand_5trees_mixed_dist3m_height15m_dens020_foliage001
+  - stand_5trees_mixed_dist3m_height15m_dens020_foliage034
+  - stand_5trees_mixed_dist3m_height15m_dens050_foliage001
+  - stand_5trees_mixed_dist3m_height15m_dens050_foliage067
+  - stand_5trees_mixed_dist3m_height15m_dens050_foliage100
+  - stand_6trees_all_dist5m_height10m_dens000_foliage020
+  - stand_6trees_all_dist5m_height10m_dens000_foliage060
+  - stand_6trees_all_dist5m_height10m_dens050_foliage060
+  - stand_6trees_all_dist5m_height10m_dens050_foliage100
+  - stand_6trees_all_dist5m_height10m_dens100_foliage020
+  - stand_6trees_all_dist5m_height10m_dens100_foliage060
+  - stand_6trees_all_dist5m_height10m_dens100_foliage100
+  - stand_6trees_all_dist5m_height5m_dens000_foliage020
+  - stand_6trees_all_dist5m_height5m_dens000_foliage060
+  - stand_6trees_all_dist5m_height5m_dens000_foliage100
+  - stand_6trees_all_dist5m_height5m_dens100_foliage020
+  - stand_6trees_all_dist5m_height5m_dens100_foliage100
+  val:
+  - stand_2trees_maple_dist5m_height30m_dens050_foliage033
+  - stand_4trees_deciduous_dist4m_height15m_dens000_foliage020
+  - stand_4trees_deciduous_dist4m_height15m_dens050_foliage020
+  - stand_4trees_deciduous_dist4m_height15m_dens050_foliage100
+  - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage060
+  - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage033
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage034
+  - stand_5trees_mixed_dist3m_height15m_dens050_foliage034
+  - stand_6trees_all_dist5m_height10m_dens000_foliage100
+  - stand_6trees_all_dist5m_height10m_dens050_foliage020
+  - stand_6trees_all_dist5m_height5m_dens050_foliage100
+  test:
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage040
+  - stand_4trees_deciduous_dist4m_height10m_dens100_foliage100
+  - stand_4trees_deciduous_dist4m_height15m_dens050_foliage060
+  - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage100
+  - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage100
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage100
+  - stand_5trees_mixed_dist3m_height15m_dens020_foliage067
+  - stand_5trees_mixed_dist3m_height15m_dens020_foliage100
+  - stand_6trees_all_dist5m_height5m_dens050_foliage020
+  - stand_6trees_all_dist5m_height5m_dens050_foliage060
+  - stand_6trees_all_dist5m_height5m_dens100_foliage060
+variants:
+- samples
+- samples_thinned
+- samples_rotated
+pack:
+  chunk_samples: 256
+  chunk_points: 1000000
+  codec:
+    name: blosc
+    cname: zstd
+    clevel: 3
+    shuffle: shuffle
+  string_codec:
+    name: zstd
+    level: 0
+  n_z: 25
+  max_height_m: 50
+  prediction_size_z_m: 2
+lists:
+  splits.json:
+    train:
+      n: 47718
+      sha256: d726a0b298953c61e4a00fabc1d2bed8e77852c6bd7dcb4aea5325b857467122
+    val:
+      n: 10449
+      sha256: 6ed8b72621f5dbdc351a8217b91e4649a320b0678c74d57ca24d255437a2e478
+    test:
+      n: 9990
+      sha256: 73458dda2fb54831476378971c20e952ea557b1884d96b58f73b49e44b6f0380
+index:
+  order: legacy
+  file: all_stands.index_order.txt.gz
+  n: 7573
+  sha256: 9afe70e20466879c34b8445451ca0185a24a961d3eac55823645fd05fc1d891c
+note: trained exp22's base; train/val stores deleted 2026-11-23 (re-pack before training).

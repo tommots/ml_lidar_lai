@@ -1,0 +1,41 @@
+# =============================================================================
+# Dataset / IO configuration
+# =============================================================================
+# Roots of the upstream meshes and scans (one sub-folder per stand): not set here. Only the stages that read meshes
+# or scans (check-data, filter-ground, voxelize) use them, and they take them from the version's contract
+# (configs/datasets/<version>.yaml upstream.mesh_root, upstream.scan_root); a root set here must equal the contract's.
+# The published data holds neither meshes nor scans (docs/DATA.md §1).
+
+# Synthetic data layout (docs/DATA.md): derived data lives in data/<version>/ (one base folder per kind, shared by
+# every subset) and data/<version>/subsets/<subset>/. Writers name a version and never a legacy root (data/new_*,
+# data/v2_*; the legacy name map points archived run configs at v1/v2). This hand-run config points at a scratch
+# version; the real versions (v1, v2) are defined by configs/datasets/<version>.yaml and built by the version/subset
+# builders (dl-lidar-lai-subset). The data root is $DL_LIDAR_LAI_DATA_ROOT or REPO/data unless dataset.root is set;
+# smoke and test runs refuse REPO/data.
+# A stage writes only into an initialized version (dl-lidar-lai-subset version-init --version <v>, from its draft spec
+# configs/datasets/<v>.yaml) and takes its stage settings, mesh_root and scan_root from that version's contract (a
+# differing value here is refused: another setting is another version).
+dataset:
+  version: scratch
+
+# File naming inside a stand sub-folder
+mesh_filename:        forest_combined.obj
+mtl_filename:         forest_combined.mtl
+points_glob:          "**/combined/combined_points_classified.la[sz]"
+
+# `dl-lidar-lai-check-data` only verifies that mesh and scan stand
+# sub-folders match by name and contain the expected files. Spatial /
+# bounding-box checks are intentionally not performed: they would require
+# streaming the multi-GB OBJ meshes for every stand, which dominates the
+# wall time of an otherwise trivial sanity step. The synthetic scans are
+# simulated from the same mesh in the same coordinate frame, so the spatial
+# overlap is implied by construction.
+
+# Explicit stand list of the writing stages (filter-ground, voxelize, make-samples, augment-*, check-data):
+# --stands on the command line, else this list, else the version's stands table. Empty = the stands table.
+include_stands: []
+exclude_stands: []
+
+logging:
+  level:    INFO
+  log_file: run.log

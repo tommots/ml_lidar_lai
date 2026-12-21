@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAI canopy viewer</title>
+<link rel="canonical" href="https://tommots.github.io/ml_lidar_lai_viewer_preview/">
+<script>
+  // Forward to the preview and keep the link's view (#item=…) and query. As 404.html, a path
+  // below this address keeps its part after the repository name. The host is fixed, so the
+  // forward can never leave the preview's site.
+  (function () {
+    var target = 'https://tommots.github.io/ml_lidar_lai_viewer_preview/';
+    var rest = location.pathname.split('/').slice(2).join('/');   // after '/<repository>/'
+    location.replace(target + rest + location.search + location.hash);
+  })();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=https://tommots.github.io/ml_lidar_lai_viewer_preview/"></noscript>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 3rem auto; max-width: 36rem; padding: 0 1rem;
+         line-height: 1.5; color: #1f2328; background: #fff; }
+  a { color: #0969da; }
+</style>
+</head>
+<body>
+<p>The preview of the LAI canopy viewer is at
+<a href="https://tommots.github.io/ml_lidar_lai_viewer_preview/">tommots.github.io/ml_lidar_lai_viewer_preview</a>.</p>
+</body>
+</html>

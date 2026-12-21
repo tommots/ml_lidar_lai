@@ -1,0 +1,104 @@
+# Subset spec v2/foliage_max75 (configs/datasets/v2/foliage_max75.yaml): the authority.
+# Written by experimental/data_restructure_2026-11-24/tools/m2_convert.py from data/v2_foliage_max75 (M0 of 2026-11-24T18:18:08+01:00).
+# Lifecycle built: a frozen subset is immutable; a change needs a new name.
+version: v2
+subset: foliage_max75
+label: the 51 stands with foliage <= 75 % (every stand except the 22 foliage100 ones)
+lifecycle: built
+legacy_root: v2_foliage_max75
+rule: foliage_pct <= 75
+assignment:
+  seed: 1337
+  ratios:
+    train: 0.7
+    val: 0.15
+    test: 0.15
+  train:
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage025
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage050
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage075
+  - stand_2trees_maple_dist5m_height30m_dens050_foliage033
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage010
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage040
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage070
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage010
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage040
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage070
+  - stand_4trees_deciduous_dist4m_height10m_dens000_foliage060
+  - stand_4trees_deciduous_dist4m_height10m_dens050_foliage020
+  - stand_4trees_deciduous_dist4m_height10m_dens100_foliage020
+  - stand_4trees_deciduous_dist4m_height10m_dens100_foliage060
+  - stand_4trees_deciduous_dist4m_height15m_dens000_foliage020
+  - stand_4trees_deciduous_dist4m_height15m_dens000_foliage060
+  - stand_4trees_deciduous_dist4m_height15m_dens050_foliage020
+  - stand_4trees_deciduous_dist4m_height15m_dens100_foliage020
+  - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage020
+  - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage033
+  - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage067
+  - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage033
+  - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage067
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage001
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage034
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage067
+  - stand_5trees_mixed_dist3m_height15m_dens020_foliage001
+  - stand_5trees_mixed_dist3m_height15m_dens020_foliage067
+  - stand_5trees_mixed_dist3m_height15m_dens050_foliage067
+  - stand_6trees_all_dist5m_height10m_dens050_foliage060
+  - stand_6trees_all_dist5m_height10m_dens100_foliage020
+  - stand_6trees_all_dist5m_height10m_dens100_foliage060
+  - stand_6trees_all_dist5m_height5m_dens000_foliage060
+  - stand_6trees_all_dist5m_height5m_dens050_foliage060
+  - stand_6trees_all_dist5m_height5m_dens100_foliage020
+  - stand_6trees_all_dist5m_height5m_dens100_foliage060
+  val:
+  - stand_4trees_deciduous_dist4m_height10m_dens050_foliage060
+  - stand_4trees_deciduous_dist4m_height15m_dens050_foliage060
+  - stand_4trees_deciduous_dist4m_height15m_dens100_foliage060
+  - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage020
+  - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage060
+  - stand_6trees_all_dist5m_height10m_dens000_foliage060
+  - stand_6trees_all_dist5m_height10m_dens050_foliage020
+  - stand_6trees_all_dist5m_height5m_dens050_foliage020
+  test:
+  - stand_4trees_deciduous_dist4m_height10m_dens000_foliage020
+  - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage060
+  - stand_5trees_mixed_dist3m_height15m_dens020_foliage034
+  - stand_5trees_mixed_dist3m_height15m_dens050_foliage001
+  - stand_5trees_mixed_dist3m_height15m_dens050_foliage034
+  - stand_6trees_all_dist5m_height10m_dens000_foliage020
+  - stand_6trees_all_dist5m_height5m_dens000_foliage020
+variants:
+- samples
+- samples_thinned
+- samples_rotated
+pack:
+  chunk_samples: 256
+  chunk_points: 1000000
+  codec:
+    name: blosc
+    cname: zstd
+    clevel: 3
+    shuffle: shuffle
+  string_codec:
+    name: zstd
+    level: 0
+  n_z: 25
+  max_height_m: 50
+  prediction_size_z_m: 2
+lists:
+  splits.json:
+    train:
+      n: 37566
+      sha256: 08dcec430de740a9d62d97a80ec851e497dced517d04d0ebbfd0d7e056d310f8
+    val:
+      n: 6903
+      sha256: c09e5cf49204b05e2948e59c878e7fdb525b487ea85baad59a8f91320dc1bf2c
+    test:
+      n: 4410
+      sha256: 08b33c67e454397454f212a0b705a1e5a452be8c31049662cb29d78efb90003d
+index:
+  order: legacy
+  file: foliage_max75.index_order.txt.gz
+  n: 5431
+  sha256: 1b1d21ee3d6bee3e64446dab0f692268a47fe709139124faec53f9b730d0079e
+note: the base subset of the paper models.

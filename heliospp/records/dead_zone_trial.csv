@@ -1,0 +1,7 @@
+variant,stand,window_ns,sep_p01,sep_p05,sep_p25,sep_p50,sep_lt1m,n_sep_pairs
+pulse8,stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage001,2,0.895541,1.19107,2.17561,3.51934,0.0199286,790572
+pulse8,stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage067,2,0.869404,1.16825,2.14133,3.35591,0.0229609,145552
+pulse10,stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage001,2.5,1.12915,1.48867,2.67403,4.17809,0.00405841,730581
+pulse10,stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage067,2.5,1.11345,1.46027,2.66019,4.06232,0.00469748,120916
+pulse12,stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage001,3,1.35265,1.78197,3.17286,4.84621,0.000541847,651475
+pulse12,stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage067,3,1.31923,1.74064,3.12034,4.70904,0.000563418,104718

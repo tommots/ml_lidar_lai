@@ -1,0 +1,86 @@
+# Subset spec v1/deciduous (configs/datasets/v1/deciduous.yaml): the authority.
+# Written by experimental/data_restructure_2026-11-24/tools/m2_convert.py from data/new_deciduous (M0 of 2026-11-24T18:18:08+01:00).
+# Lifecycle frozen: a frozen subset is immutable; a change needs a new name.
+version: v1
+subset: deciduous
+label: the 47 stands without a conifer
+lifecycle: frozen
+legacy_root: new_deciduous
+rule: n_conifers == 0
+assignment:
+  seed: 1337
+  ratios:
+    train: 0.7
+    val: 0.15
+    test: 0.15
+  train:
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage025
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage050
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage075
+  - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage100
+  - stand_2trees_maple_dist5m_height30m_dens050_foliage033
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage010
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage070
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage100
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage010
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage070
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage100
+  - stand_4trees_deciduous_dist4m_height10m_dens000_foliage060
+  - stand_4trees_deciduous_dist4m_height10m_dens000_foliage100
+  - stand_4trees_deciduous_dist4m_height10m_dens050_foliage020
+  - stand_4trees_deciduous_dist4m_height10m_dens050_foliage060
+  - stand_4trees_deciduous_dist4m_height10m_dens050_foliage100
+  - stand_4trees_deciduous_dist4m_height10m_dens100_foliage060
+  - stand_4trees_deciduous_dist4m_height15m_dens000_foliage020
+  - stand_4trees_deciduous_dist4m_height15m_dens050_foliage060
+  - stand_4trees_deciduous_dist4m_height15m_dens050_foliage100
+  - stand_4trees_deciduous_dist4m_height15m_dens100_foliage020
+  - stand_4trees_deciduous_dist4m_height15m_dens100_foliage060
+  - stand_4trees_deciduous_dist4m_height15m_dens100_foliage100
+  - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage020
+  - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage060
+  - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage100
+  - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage060
+  - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage033
+  - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage067
+  - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage100
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage001
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage067
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage100
+  val:
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage040
+  - stand_4trees_deciduous_dist4m_height10m_dens000_foliage020
+  - stand_4trees_deciduous_dist4m_height10m_dens100_foliage020
+  - stand_4trees_deciduous_dist4m_height15m_dens000_foliage100
+  - stand_4trees_deciduous_dist4m_height15m_dens050_foliage020
+  - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage067
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage034
+  test:
+  - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage040
+  - stand_4trees_deciduous_dist4m_height10m_dens100_foliage100
+  - stand_4trees_deciduous_dist4m_height15m_dens000_foliage060
+  - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage020
+  - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage100
+  - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage033
+  - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage100
+variants:
+- samples
+- samples_thinned
+- samples_rotated
+lists:
+  splits.json:
+    train:
+      n: 38673
+      sha256: 1484dffc5ad3298007a47a799e7a14dfefb2d6b869ce5c77ebce2463435dd487
+    val:
+      n: 7209
+      sha256: a2535fc7c3f21828b8536d3b283928920ca27b8dbd8b16d2c0e8cc45f98941bb
+    test:
+      n: 10692
+      sha256: 4d08b5a08f2d081b744b91945a64c038de9cb2736ed90a6f0260780db2813ed0
+index:
+  order: legacy
+  file: deciduous.index_order.txt.gz
+  n: 6286
+  sha256: f73c5db79d8f0bebc34f245cc669deab77f898002c16726164f49d79ea4cb27e
+note: gen 1; dropped from the paper (decision 2026-09-25). Rotated, thinned and zarr data deleted 2026-11-23.

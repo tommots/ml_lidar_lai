@@ -1,0 +1,102 @@
+# =============================================================================
+# Training-sample extraction from the 1 m base voxels (docs/WORKFLOW.md §5)
+# =============================================================================
+# Sampling layout
+# ---------------
+#   * Each sample contains the *entire vertical column* of the stand for a
+#     context_size_xy x context_size_xy footprint (no z-context window and no
+#     stride_z). Striding is in xy only and starts from the stand's minimum
+#     x/y voxel; the grid walks x first, then y, by stride_xy.
+#   * The model predicts a fixed-length vertical profile of partial LAI
+#     inside an xy-centered prediction column of size prediction_size_xy.
+#     Bins of height prediction_size_z (m) are stacked from z=0 to
+#     z=max_height_m, regardless of the stand's actual canopy height. Bins
+#     above the canopy are zero in GT and masked out of the profile loss
+#     (see configs/train.yaml: loss.canopy_top_mask).
+#   * Empty samples (zero points in the entire column) are dropped. All
+#     other samples are kept; an all-zero GT profile is a valid signal.
+#
+# All values below are in **meters** and must be integer multiples of 1 m
+# (the base voxel resolution). The pipeline refuses non-integer values.
+# =============================================================================
+data_config: configs/data.yaml
+preprocess_config: configs/preprocess.yaml
+seed: 1337
+
+samples:
+  output_subdir:    samples         # data/<version>/samples (fixed kind name); outside the layout: <output_root>/samples
+
+  # --- spatial geometry ---------------------------------------------------
+  context_size_xy:    6     # xy extent of the input column (m)
+  prediction_size_xy: 2     # xy extent of the inner prediction column (m)
+  prediction_size_z:  2     # height of every output z-bin (m)
+  stride_xy:          2     # horizontal stride between contexts (m)
+
+  # --- vertical extent ----------------------------------------------------
+  # n_z = max_height_m // prediction_size_z bins per sample; e.g. 50/2 = 25.
+  # Pick max_height_m generously above the tallest expected stand canopy.
+  max_height_m:       50
+
+  # --- sample acceptance --------------------------------------------------
+  # Only completely-empty contexts are dropped (n_points == 0). All other
+  # samples are written; a zero GT profile is a valid training signal.
+  min_points_per_sample: 100
+  drop_if_no_leaf_in_context: false
+
+  # Force the ground-truth profile to zero inside the bottom `ground_z_min_m`
+  # meters of every column. This eliminates the train/target mismatch that
+  # would otherwise arise because the ground filter drops returns with z < ground_z_min_m:
+  # the model can only see what the input contains.
+  # Default: pull the same value as preprocess.ground_filter.z_min.
+  # Set to 0 to disable (not recommended).
+  zero_profile_below_z_min_m: from_preprocess
+
+  # Storage
+  format:        npz                # npz | hdf5
+  per_stand_subdir: true            # one folder per stand inside output_subdir
+  metadata_file: samples_index.parquet
+
+  # Resume an interrupted run: a sample whose NPZ already exists on disk is
+  # kept (its record is read from `_records.jsonl` or rebuilt from the NPZ
+  # header) and skipped *before* the
+  # expensive voxel-point gather; the per-stand `_records.jsonl` is written
+  # once per stand. With false, every sample is written again and an existing
+  # NPZ is an error (no-clobber publish).
+  resume: true
+
+  # Parallelism: one process per stand. 'auto' picks
+  # min(n_stands, cpu_count // 2, 16) to respect the 40-CPU / 400-GB
+  # budget. Set to 1 to disable multiprocessing (easier to debug). Each
+  # worker is single-threaded for BLAS to avoid oversubscription.
+  num_workers: auto
+
+# =============================================================================
+# Stand-level splits (docs/WORKFLOW.md §7)
+# =============================================================================
+# The lists of a synthetic subset are data/<version>/subsets/<subset>/splits.json, written by
+# dl-lidar-lai-subset build from configs/datasets/<version>/<subset>.yaml (pinned assignment, code-point sorted
+# version-relative entries); dl-lidar-lai-make-splits refuses dataset: {version} configs and serves data roots
+# outside the layout only. The keys below stay for those roots and for reading archived run configs.
+splits:
+  output_file: splits.json          # outside the layout: under <output_root>/<samples.output_subdir>
+  ratios:
+    train: 0.70
+    val:   0.15
+    test:  0.15
+  # Resume / incremental behavior:
+  #   true  -> if a previous splits.json exists at output_file, every stand
+  #            already assigned there keeps its split. A stand found on disk
+  #            that is not in it is an error (a shared base folder holds other
+  #            subsets' stands; hash placement of new stands is
+  #            build_splits(allow_new_stands=True)).
+  #   false -> always re-shuffle from scratch (seeded shuffle of the sorted stands).
+  resume: true
+  # Optionally include augmented variant directories (relative to output_root).
+  # Each entry is a folder containing per-stand sample sub-folders just like
+  # `samples.output_subdir`. They must preserve the parent stand_id so the
+  # split logic can re-attach them to the same split.
+  variant_subdirs:
+    - samples
+    # - samples_zshift
+    - samples_thinned
+    - samples_rotated

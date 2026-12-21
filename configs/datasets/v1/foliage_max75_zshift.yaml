@@ -1,0 +1,89 @@
+# Subset spec v1/foliage_max75_zshift (configs/datasets/v1/foliage_max75_zshift.yaml): the authority.
+# Written by experimental/data_restructure_2026-11-24/tools/m2_convert.py from data/new_foliage_max75_zshift (M0 of 2026-11-24T18:18:08+01:00).
+# Lifecycle frozen: a frozen subset is immutable; a change needs a new name.
+version: v1
+subset: foliage_max75_zshift
+label: 'foliage_max75 plus one z-shifted copy (and its 5 thinned and 3 rotated copies) of every footprint of the train/val
+  stands >= 25 m; probe: one shifted copy per footprint of the test stands'
+lifecycle: frozen
+legacy_root: new_foliage_max75_zshift
+extends: foliage_max75
+zshift:
+  min_height_m: 25
+  shift_sets_m:
+    25:
+    - 4
+    - 6
+    - 8
+    - 10
+    - 12
+    - 14
+    30:
+    - 2
+    - 4
+    - 6
+    - 8
+  probe_shifts_m:
+  - 10
+  - 12
+  - 14
+  - 16
+  seed: 1337
+  salt: zshift
+  probe_salt: zshift-probe
+  thin_remove_percent:
+  - 10
+  - 20
+  - 30
+  - 40
+  - 50
+  rotate_angles_deg:
+  - 90
+  - 180
+  - 270
+  variants:
+  - samples_zshift
+  - samples_zshift_thinned
+  - samples_zshift_rotated
+  stands:
+    train:
+    - stand_2trees_maple_dist5m_height30m_dens050_foliage033
+    - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage010
+    - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage040
+    - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage070
+    - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage001
+    - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage034
+    - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage067
+    val:
+    - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage020
+    - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage060
+  probe_stands:
+  - stand_4trees_deciduous_dist4m_height10m_dens000_foliage020
+  - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage060
+  - stand_5trees_mixed_dist3m_height15m_dens020_foliage034
+  - stand_5trees_mixed_dist3m_height15m_dens050_foliage001
+  - stand_5trees_mixed_dist3m_height15m_dens050_foliage034
+  - stand_6trees_all_dist5m_height10m_dens000_foliage020
+  - stand_6trees_all_dist5m_height5m_dens000_foliage020
+lists:
+  splits.json:
+    train:
+      n: 54387
+      sha256: 236a1cfb09c6c46b2f86dc9780ef4d32a2d528546607e38afaf957ed35b5d535
+    val:
+      n: 11448
+      sha256: 3bc1486d5477d4c8498a454ac64718725f5ff7b623f60036d8850414dc389418
+    test:
+      n: 4410
+      sha256: 08b33c67e454397454f212a0b705a1e5a452be8c31049662cb29d78efb90003d
+  probe_files.json:
+    test:
+      n: 490
+      sha256: 0d3ba73053aaee0f7a701646fdd3c898e5809da9bbdb65b5839889c57b349879
+index:
+  order: legacy
+  file: foliage_max75_zshift.index_order.txt.gz
+  n: 5431
+  sha256: 72253dfb3e97c8bb9dc07eb77c01f2b94e7d6049a3b0dabbfe3bf633801660e0
+note: gen 1; trained exp18/exp20. Its z-shift, probe and zarr data were deleted 2026-11-23 (checks/regeneration_oracle.tsv.gz
+  lists them).

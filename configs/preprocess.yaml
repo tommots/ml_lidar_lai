@@ -1,0 +1,68 @@
+# =============================================================================
+# Ground filter and 1 m base voxelization (docs/WORKFLOW.md §3-4)
+# =============================================================================
+# Inherits paths from data.yaml — no duplication.
+data_config: configs/data.yaml
+
+seed: 1337
+
+# ----------------------------- ground filter --------------------------------
+# z_min must be a positive integer (whole multiples of the 1 m voxel
+# resolution). Otherwise the lower z-bins of the ground-truth profile cannot
+# be cleanly zeroed to match the input (see docs/DESIGN.md §3).
+ground_filter:
+  enabled:     true
+  z_min:       1            # integer meters; remove all returns with z < z_min
+  suffix:      "_zmin{z_min:d}m"   # appended before extension (also voxelize's default lookup)
+  output_subdir: filtered_pc        # data/<version>/filtered_pc (fixed kind name of the layout)
+  overwrite:   false                # skip if filtered file exists (true keeps the old file as .replaced-<utc>)
+
+# ----------------------------- 1 m base voxelization ------------------------
+voxelize:
+  resolution:        1.0           # voxel edge length [m]; do not change lightly
+  output_subdir:     voxels_1m     # data/<version>/voxels_1m (fixed kind name of the layout)
+  zarr_chunk_xy:     32
+  zarr_chunk_z:      32
+  zarr_compressor:   blosc         # blosc | zstd | none
+  overwrite:         false
+
+  # ----- mesh leaf-area extraction --------------------------------------------
+  leaf_identification:
+    # Primary signal — first digit of helios_classification (1 = leaf, 2 = wood).
+    use_helios_classification: true
+    # Secondary signal — material name keyword matching.
+    leaf_keywords:  ["leaves", "leaf", "foliage", "needle"]
+    wood_keywords:  ["twig", "bark", "branch", "wood", "stem", "trunk", "fruit"]
+  leaves_double_sided: false       # set to true only if mesh exports both leaf sides
+
+  # ----- mesh streaming -------------------------------------------------------
+  mesh_face_chunk:   200000        # faces processed per batch (RAM control)
+
+  # ----- point cloud handling -------------------------------------------------
+  pc_use_filtered:   true          # if true, voxelize the ground-filtered LAS
+  store_point_xyz:   true          # store ragged xyz per voxel (heavy but fast loader)
+  # Per-point return-related fields. Both LAS dimensions are stored
+  # side-by-side in the per-stand zarr (and in every downstream NPZ /
+  # packed zarr); the training-side ``data.features`` block selects which
+  # of these channels actually become model inputs. Storing both is cheap
+  # (one uint8 per point) and lets you experiment with either source
+  # without re-running preprocessing.
+  #   number_of_returns - total returns produced by the emitting pulse
+  #                       (constant across all returns of one pulse)
+  #   return_number     - index of this return within its pulse (1, 2, ...)
+  store_number_of_returns: true
+  store_return_number:     true
+
+  # ----- per-stand parallelism + resume --------------------------------------
+  # Voxelization is RAM-heavy: meshes can reach ~12 GB and the per-stand
+  # leaf-area grid plus working buffers add several GB more. Workers are
+  # clamped by ``max_workers`` (hard cap) regardless of cpu_count.
+  num_workers:       auto          # 'auto' | int — one process per stand
+  max_workers:       8             # hard cap on concurrent voxelizations
+  validate:          true          # post-build sanity checks on each zarr
+  # Resume is implicit: when ``overwrite: false`` a stand whose zarr already
+  # exists is skipped and its existing meta is reused.
+
+logging:
+  level:    INFO
+  log_file: run.log

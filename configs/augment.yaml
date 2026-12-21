@@ -1,0 +1,46 @@
+# =============================================================================
+# Augmentation (docs/WORKFLOW.md §6): optional dataset enlargement
+#   * zshift is a *label-consistent z-shift*: the points and the GT profile
+#     move up together (taller-canopy copies of a stand).
+#   * thinning and rotate are true data augmentations.
+# =============================================================================
+data_config:    configs/data.yaml
+samples_config: configs/samples.yaml
+seed: 1337
+
+# ---------- label-consistent z-shift (off by default; §6.1) ----------------
+# Moves every return up by delta_z and the GT profile up by delta_z / 2 bins
+# (zero-filled below; total LAI unchanged; origins unchanged). The profile is
+# anchored at world z = 0, not at the footprint, so it must move with the
+# points (src/dl_lidar_lai/preprocessing/zshift.py). delta_z must be an even
+# number of meters (whole 2 m bins); a shift that would push leaf area past the
+# top bin or a return above max_height_m raises instead of dropping anything.
+# This CLI path shifts every stand of a version (test stands included) into
+# <--out>/samples_zshift_cli (required --out, outside every data root; it never
+# writes the shared base folder data/<version>/samples_zshift, and ignores
+# output_subdir). The z-shift training data (tall train/val stands only, test
+# split unchanged, a separate probe set) is a z-shift subset
+# (configs/datasets/<v>/<subset>.yaml, dl-lidar-lai-subset build) instead.
+zshift:
+  enabled:        false
+  output_subdir:  samples_zshift   # ignored by dl-lidar-lai-augment-zshift (see above)
+  delta_z_list:   [2, 4, 6, 8]   # even meters (whole 2 m bins)
+  per_sample_random: true        # one delta_z per sample, drawn from (seed, sample_id)
+  resume:         true           # keep complete outputs already on disk
+  num_workers:    auto           # 'auto' | int; one process per stand
+
+# ---------- random thinning (§6.2) ------------------------------------------
+thinning:
+  enabled:        true
+  output_subdir:  samples_thinned   # data/<version>/samples_thinned (fixed kind name of the layout)
+  remove_percent_list: [10, 20, 30, 40, 50]   # percentage of points removed
+  resume:         true
+  num_workers:    auto
+
+# ---------- yaw rotation (§6.3) ---------------------------------------------
+rotate:
+  enabled:        true
+  output_subdir:  samples_rotated   # data/<version>/samples_rotated (fixed kind name of the layout)
+  angles_deg:     [90, 180, 270]
+  resume:         true
+  num_workers:    auto

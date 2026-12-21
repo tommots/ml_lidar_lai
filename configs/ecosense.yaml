@@ -1,0 +1,627 @@
+# =============================================================================
+# Real-world transferability validation against the Ecosense litter-trap site
+# (Ettenheim, University of Freiburg). End-to-end driver:
+#
+#   dl-lidar-lai-ecosense-make-samples --config configs/ecosense.yaml
+#   dl-lidar-lai-ecosense-cut-ground   --config configs/ecosense.yaml
+#   dl-lidar-lai-ecosense-plot-cubes   --config configs/ecosense.yaml
+#   dl-lidar-lai-ecosense-evaluate     --config configs/ecosense.yaml \
+#       --checkpoint runs/<exp_name>/best.pt
+#
+# The evaluate stage also scores non-deep reference baselines on the same
+# in-situ ground truth, for comparison against state-of-the-art methods:
+#   dl-lidar-lai-ecosense-evaluate --config configs/ecosense.yaml \
+#       --baseline beer_lambert   # label-free physics, on the uncut samples
+#   dl-lidar-lai-ecosense-evaluate --config configs/ecosense.yaml \
+#       --baseline random_forest --baselines-config configs/baselines.yaml
+# =============================================================================
+
+seed: 1337
+
+# All ecosense outputs live under this root. The sample-extraction and ground-cut
+# stages populate parallel sub-directories whose names encode the geometry / cut
+# params. The paths of this file are relative to the repository root, the folder
+# every command runs from (docs/WORKFLOW.md §1.2).
+output_root: data/validation/ecosense
+
+logging:
+  level: INFO
+  log_file: ecosense.log
+
+# ---------------------------------------------------------------------------
+# Ecosense site & inputs
+# ---------------------------------------------------------------------------
+ecosense:
+  # 28 x 28 m LAS cubes, one per (LT, date), with the full height range and
+  # absolute Z preserved — no vertical clipping and no ground normalization
+  # upstream, both are done here (see `samples.ground_reference`).
+  #
+  # Produced upstream of this repository by
+  #   extract_ecosense_littertrap_cubes_from_merged_lidar.py
+  # which merges the two back-to-back flights (M1 + M2, covering two adjoining
+  # areas) of each date into a single cube per trap. See docs/DATA.md §9.1.
+  #
+  # 38 acquisition dates x 24 litter traps = 912 cubes, LAZ (lossless), ~42 GB.
+  cubes_root: data/validation/ecosense/cubes_littertraps_ext28
+  # Sub-dir names follow `clipped_cubes_YYYY_MM_DD`; the date is parsed.
+  cube_filename_template: "{lt}_cube.laz"
+
+  # Litter-trap center coordinates. The CSV is in WGS84 lon/lat; pyproj
+  # projects them into `cubes_crs`, the frame in which each cube is centered
+  # and clipped (stored per sample as lt_easting / lt_northing). The LAS
+  # headers of the cubes, like the DTM, declare EPSG:32632 (WGS 84 / UTM 32N);
+  # the pipeline treats the cubes as EPSG:25832 (ETRS89 / UTM 32N), the value
+  # the stored samples were made with. pyproj's default transformation takes
+  # the two datums as identical, so the two labels differ by about 0.1 mm at
+  # the site. A data or code publication states EPSG:32632, the CRS the files
+  # declare. pyproj: `conda install -c conda-forge pyproj`.
+  coordinates_csv: data/validation/ecosense/positions/coordinates_LT.csv
+  coordinates_csv_crs: EPSG:4326
+  cubes_crs: EPSG:25832
+  coordinates_csv_name_col: Name
+  coordinates_csv_lon_col: Longitude
+  coordinates_csv_lat_col: Latitude
+
+  # Usable extent taken out of the 28 x 28 m LAS cube. It must stay 26, not 28:
+  # with context 6 m and stride 2 m, only a 26 m extent puts a prediction
+  # footprint center exactly on the litter trap (starts -13..+7 -> centers
+  # -10..+10). A 28 m extent shifts the whole lattice to +/-1, +/-3, ... and the
+  # crown-buffer aggregation would no longer be centered on the trap.
+  # -> 11 x 11 = 121 samples per cube.
+  cube_extent_m: 26.0
+  max_height_m: 50             # full vertical extent (must match `samples.max_height_m`)
+
+  # ------------------------------------------------------------------------
+  # Default LT list = all litter traps within the flight footprint
+  # (LT11 .. LT44). The narrower "evaluation-clean" list (broadleaf, safe
+  # distance from the flight extent) is set under `eval.litter_traps`.
+  # ------------------------------------------------------------------------
+  litter_traps:
+    - LT11
+    - LT12
+    - LT13
+    - LT14
+    - LT21
+    - LT22
+    - LT23
+    - LT24
+    - LT31
+    - LT32
+    - LT33
+    - LT34
+    - LT41
+    - LT42
+    - LT43
+    - LT44
+    - LT51
+    - LT52
+    - LT53
+    - LT54
+    - LT61
+    - LT62
+    - LT63
+    - LT64
+
+  # Date filter applied at sample extraction (ingest): null = take every
+  # acquisition date discovered under cubes_root.
+  date_range:
+    start: null
+    end: null
+
+  # NOR storage: the ecosense pipeline writes both LAS fields
+  # (``number_of_returns`` and ``return_number``) into every per-sample NPZ
+  # when the LAS provides them. The model picks which channels to use via
+  # ``data.features.use_number_of_returns`` / ``use_return_number`` in the
+  # training config. Set the flags below to ``false`` only if the LAS does
+  # not carry the corresponding dimension and you want to silence the
+  # "missing dimension" branch.
+  store_number_of_returns: true
+  store_return_number:     true
+
+# ---------------------------------------------------------------------------
+# Sample geometry. Must match the geometry the model was trained with
+# (otherwise the normalized xyz frame and the n_z bins will not align).
+# ---------------------------------------------------------------------------
+samples:
+  output_subdir: null          # null -> auto-named samples_ext{e}m_cont{c}m_..._height{h}m[_dtmz]
+  context_size_xy: 6
+  prediction_size_xy: 2
+  prediction_size_z: 2
+  stride_xy: 2
+  max_height_m: 50
+  min_points_per_sample: 100
+  resume: true
+  num_workers: auto            # capped to TOTAL_CPU_BUDGET (40) inside _pool
+
+  # ------------------------------------------------------------------------
+  # Vertical reference of each sample's local z frame.
+  #
+  #   cube            z = 0 at the cube's lowest LiDAR return. One origin for
+  #                   the whole 28 x 28 m cube — misleading on slopes: the
+  #                   terrain inside a single cube spans up to 9.3 m (LT14), so
+  #                   a canopy at a given height above ground lands in wildly
+  #                   different z bins depending on where in the cube it sits.
+  #
+  #   dtm             z = 0 at the lowest DTM elevation inside each sample's own
+  #                   6 x 6 m context window, and the column is truncated to
+  #                   [0, max_height_m] above that origin. Residual relief
+  #                   inside a 6 m window is only ~0.5-2 m here, so every
+  #                   sample carries a clean 50 m column over its own terrain.
+  #                   Requires the top-level `dtm:` block below.
+  #
+  # Kept points are never re-referenced per point — the terrain shape
+  # inside a sample is preserved, because the crowns grew in mutual light
+  # competition on the real slope. Only the per-sample origin follows the DTM.
+  # Output folder gains a `_dtmz` suffix so the two frames never share a dir.
+  # ------------------------------------------------------------------------
+  ground_reference: dtm
+
+# ---------------------------------------------------------------------------
+# Digital terrain model. Used by two stages, hence a top-level block:
+#   * sample extraction  — per-sample vertical origin (`samples.ground_reference`)
+#   * ground cut         — the terrain-following floor below
+#
+# Verified over all 24 litter-trap cubes: 0 % nodata, and the deepest-
+# penetrating LiDAR returns land only 0.2-0.4 m below this surface, so the
+# vertical datums agree and no offset is applied.
+# ---------------------------------------------------------------------------
+dtm:
+  enabled: true
+  # 0.1 m DTM of the MID015 ecosense site.
+  path: data/validation/ecosense/dtm/DTM_MID015_c0.1_transformed_interpolated.tif
+  # DTM CRS. null -> read from the GeoTIFF (this raster declares EPSG:32632,
+  # WGS84 / UTM 32N, as do the LAS headers of the cubes). The pipeline treats
+  # cube coordinates as `ecosense.cubes_crs` (EPSG:25832), so every DTM lookup
+  # transforms them with pyproj, a difference of about 0.1 mm at this site.
+  crs: null
+  # What to do where the DTM has no data: 'error' (abort), 'drop', 'keep'.
+  # Coverage is complete at every trap, so 'error' is the safe default — it
+  # turns a mis-georeferenced DTM into a loud failure instead of silent noise.
+  nodata: error
+  # DtmGroundCut only: abort if more than this fraction of a file's points
+  # cannot be judged against the DTM.
+  max_nodata_frac: 0.01
+
+# ---------------------------------------------------------------------------
+# Ground cut — remove the ground returns from every sample (and cube).
+# Points are only dropped, never shifted: this mirrors the synthetic training
+# pipeline (`preprocessing/ground_filter.py`, `keep = z >= z_min`) and keeps
+# the canopy structure the trees grew with on the real slope.
+#
+# Three modes, resolved from `dtm.enabled` + `cut_floor_xy_resolution_m`:
+#
+#   no DTM                       Flat plane at `cut_floor_m` above the cube's
+#                                lowest point. Needs ~4 m here to clear the
+#                                within-cube relief -> over-cuts the understory
+#                                and still misses ground where relief > 4 m.
+#                                Output: `..._cut4m`
+#
+#   DTM, no resolution           One terrain-following surface per sample:
+#                                keep z_world - DTM(x,y) >= cut_floor_m.
+#                                Output: `..._dtmcut1m`
+#
+#   DTM + resolution (active)    Stepped floor. The 6 x 6 m context window is
+#                                split into `cut_floor_xy_resolution_m` cells;
+#                                in each cell the floor is
+#                                  max(DTM in cell) + cut_floor_m
+#                                so no terrain survives anywhere in the cell.
+#                                The floor is a gridded plane that tracks the
+#                                DTM. Output: `..._gridcut1m_res1m`
+#
+# The cell maximum (not mean) is deliberate — it guarantees the ground is gone,
+# at the cost of over-cutting the downhill side of a cell by at most that cell's
+# own relief (~0.1-0.3 m for 1 m cells here). Shrink the resolution to reduce
+# that; `context_size_xy` must be an integer multiple of it.
+#
+# The per-cube diagnostic dumps have no context window, so they fall back to
+# the plain per-point DTM rule; they only feed `plot-cubes`.
+# ---------------------------------------------------------------------------
+ground_cut:
+  cut_floor_m: 1.0             # meters above ground (flat mode would need 4.0)
+  cut_floor_xy_resolution_m: 1.0
+  resume: true
+  num_workers: auto            # capped to TOTAL_CPU_BUDGET (40) inside _pool
+
+# ---------------------------------------------------------------------------
+# Cube visualization. Defaults to plotting the cut cubes so the floor
+# removal can be verified. Flip `source` to 'raw' to inspect the untouched
+# cubes.
+# ---------------------------------------------------------------------------
+plot_cubes:
+  source: cut                  # 'raw' | 'cut'
+  output_subdir: plots_cubes
+  max_points_plotted: 50000
+  litter_traps: null           # null -> reuse ecosense.litter_traps
+  dates: null                  # null -> all dates available
+  # One plot per (LT, date) -> 912 figures for the full set. Cost is dominated
+  # by decompressing each cube's points_xyz (~2.3-3.6 s CPU for 3.5 M points),
+  # not by matplotlib, so it scales almost linearly with workers.
+  # Measured cold at 16 workers: 32 plots in 4.7 s.
+  #   ~1 h serial  ->  ~2-5 min on 40 workers (30 GB of cube NPZs to read).
+  # Capped to TOTAL_CPU_BUDGET (40) inside _pool.
+  num_workers: auto
+  # Skip cubes whose PNG already exists, so an interrupted run resumes. Set
+  # false to force every plot to be re-rendered.
+  skip_existing: true
+
+# ---------------------------------------------------------------------------
+# Model evaluation against in-situ LAI. The model is loaded from the
+# checkpoint passed on the CLI (`--checkpoint`). Outputs land under
+# `<run_dir>/<out_subdir-or-auto>` so each experiment keeps its own results.
+# ---------------------------------------------------------------------------
+eval:
+  source: cut                  # 'raw' | 'cut' — which sample folder to use
+  # The reference CSVs: see data/validation/ecosense/reference/README.md
+  ground_truth_csv: data/validation/ecosense/reference/LT_results.csv
+  out_subdir: null             # null -> auto-named per source/cut/nor
+
+  # ------------------------------------------------------------------------
+  # Ground-truth date exclusions. Drop individual campaign/measurement dates
+  # from any in-situ series (e.g. a DHP date with faulty camera settings).
+  # Values are removed up front — before the woody-minimum subtraction, the
+  # calibration slope fit, and the temporal interpolation — so a bad date
+  # cannot bias any of them. Excluding a date from one series leaves the other
+  # series on that same date untouched.
+  #
+  # Per-series map (recognized keys, with aliases):
+  #   HDHP   (harmonized long-term DHP)   — aliases: HDHPLAI, longterm
+  #   DHPLAI (short-term hemispherical)   — alias:   DHP
+  #   LTLAI  (litter trap)                — aliases: LT, litter
+  # A bare list instead of a map is applied to all three series.
+  # ------------------------------------------------------------------------
+  exclude_dates:
+    HDHP:   [2025-06-18]       # camera-setting bug on this campaign
+    DHPLAI: []
+    LTLAI:  []
+
+  # ------------------------------------------------------------------------
+  # Crown-buffer aggregation. The litter trap is treated as the center of a
+  # circular crown projection of this radius (m). The per-(LT, date) model LAI
+  # (deep-learning checkpoint, Random Forest, and Beer-Lambert alike) is the
+  # mean over every 2 x 2 m prediction footprint whose square is touched by
+  # this disk. The default
+  # 10.9 m (~10.9 m radius crown at ~30 m height, a ~20 deg half-angle in the
+  # hemispherical photos) follows the study at
+  # https://bg.copernicus.org/articles/23/1949/2026/bg-23-1949-2026.html.
+  # The CLI flag `--buffer-radius` overrides this value. The run stops with an
+  # error if the buffer reaches a footprint the cube cannot provide full
+  # context for (cube too small) or if any touched footprint has no prediction
+  # (incomplete spatial context). A larger radius needs a larger
+  # `ecosense.cube_extent_m` (cube_extent_m >= 2 * (radius + prediction_size_xy/2)).
+  buffer_radius_m: 10.9 # ~20° VZA
+
+  # Narrower "evaluation-clean" list: broadleaf only, safe distance from the
+  # flight footprint edges.
+  litter_traps:
+    - LT11
+    - LT13
+    - LT14
+    - LT23
+    - LT24
+    - LT33
+    - LT34
+    - LT41
+    - LT44
+    - LT51
+    - LT52
+    - LT53
+    - LT61
+    - LT62
+    - LT63
+
+  # Full lidar record. The short-term in-situ series (LTLAI, DHPLAI) only span
+  # 2024-09-20..2024-12-16, so most flights here have no short-term reference —
+  # that is intentional: the model is predicted (and plotted) on every flight,
+  # and `ground_truth_interpolation.extrapolate: false` keeps the unreferenced
+  # flights out of the scatter plots and the metrics.
+  date_range:
+    start: 2024-04-30
+    end:   2026-06-23
+
+  # ------------------------------------------------------------------------
+  # Ground-truth temporal interpolation. When enabled, the in-situ LTLAI and
+  # DHPLAI series of each litter trap are linearly interpolated (between
+  # in-situ measurement dates) to every UAV lidar acquisition date, so the
+  # model is scored on each flight rather than only on dates that exactly
+  # coincide with an in-situ campaign: one interpolated LT and one interpolated
+  # DHP value per flight and litter trap. Dates outside the in-situ measurement
+  # range are NaN unless `extrapolate: true` (which holds the nearest endpoint).
+  # Disable to fall back to the exact (LT, date) inner join.
+  # ------------------------------------------------------------------------
+  ground_truth_interpolation:
+    enabled: true
+    # See the identical knobs under `longterm_dhp` below. extrapolate: false =
+    # no constant extrapolation past the first/last in-situ campaign of each
+    # trap. max_gap_days: null = interpolate across any campaign gap.
+    extrapolate: false
+    max_gap_days: null
+
+  # ------------------------------------------------------------------------
+  # Off-leaf DHP baseline subtraction. In near-leaf-off conditions (e.g. the
+  # 2024-12-16 acquisition) the hemispherical-photo LAI still reports a
+  # residual DHPLAI > 0 (woody material / remaining leaves), although the
+  # working assumption is ~0 LAI at the end of the growing season. When
+  # enabled, the per-LT minimum DHPLAI on `reference_date` is subtracted from
+  # every DHPLAI value of that litter trap (clipped at 0), approximating a
+  # dormant-season zero baseline. Computed on the fly; the source CSV is never
+  # modified and only DHPLAI is affected (LTLAI is untouched).
+  # ------------------------------------------------------------------------
+  dhp_offleaf_subtract:
+    enabled: true
+    reference_date: 2024-12-16
+
+  # ------------------------------------------------------------------------
+  # Harmonized long-term DHP series (complementary ground truth).
+  #
+  # A second, harmonized hemispherical-photo LAI series that spans multiple
+  # vegetation periods (`csv`: wide table, one row per LT, one column per
+  # campaign date YYYYMMDD). It is based on the same photographs as the
+  # short-term DHP series above but was post-processed (harmonized), so it is
+  # treated as an independent reference and evaluated side-by-side with LTLAI
+  # and the short-term DHPLAI over a longer window.
+  #
+  # Two preprocessing steps are applied once, up front, before any scoring:
+  #   1. Woody-minimum subtraction (only with `woody_subtract: true`). Like the
+  #      short-term DHP, the harmonized PAI
+  #      keeps a residual in off-leaf conditions (woody parts of the broadleaf
+  #      evaluation traps). The per-(LT, growth-period) minimum is subtracted
+  #      (clipped at 0). Growth periods are delimited by `period_splits`: each
+  #      period spans one green-up through the following leaf-off minimum, so
+  #      e.g. the winter 24/25 minimum is removed from all 24/25 values, the
+  #      winter 25/26 minimum from all 25/26 values, and so on. The trailing
+  #      (still-incomplete) period follows `incomplete_period_baseline` below.
+  #   2. Slope-only calibration. Harmonization leaves a systematic
+  #      multiplicative difference to the litter-trap LAI (the in-situ ground
+  #      truth the DHP was derived from). A single global slope is fitted
+  #      through the origin (intercept = 0, since the additive offset is already
+  #      removed in step 1), pooled over all evaluation traps and every date in
+  #      the `calibration.overlap` window (autumn/winter 2024/25), then applied
+  #      to the whole series: HDHPLAI = slope * (PAI - per-period minimum).
+  #
+  # The calibrated (HDHPLAI) and the uncalibrated (HDHP_sub) series are linearly
+  # interpolated to the lidar flight dates (same as the short-term ground truth)
+  # and scored in summary.json as `longterm_dhp.model_vs_HDHP` (calibrated) and
+  # `longterm_dhp.uncalibrated.model_vs_HDHP`; the figures are drawn for the
+  # uncalibrated series only. Extra outputs:
+  # harmonized_dhp_preprocessed.csv, predictions_vs_harmonized_dhp.csv,
+  # predictions_vs_harmonized_dhp_uncalibrated.csv,
+  # plots/temporal_longterm_uncalibrated_per_lt.png,
+  # plots/scatter_longterm_uncalibrated{,_by_year}.png. The source CSV is never
+  # modified.
+  # ------------------------------------------------------------------------
+  longterm_dhp:
+    enabled: true
+    csv: data/validation/ecosense/reference/LAI_woody_corrected_20260909.csv  # leaf-only (woody_subtract: false)
+    id_col: ID                   # wide-table row-id column (litter-trap names)
+    # ------------------------------------------------------------------
+    # Does `csv` still need its woody residual removed, or is it already
+    # leaf-only? The two source files differ in exactly this respect.
+    #   true   (default) subtract the per-(LT, period) minimum, i.e. treat
+    #          `csv` as a PAI carrying leaves and wood. Correct for
+    #          ECOSENSE_PAI_NEW.csv.
+    #   false  take `csv` as leaf-only LAI and subtract nothing. Correct for
+    #          LAI_woody_corrected_*.csv, where the woody correction was
+    #          applied upstream and subtracting again would cut into the leaf
+    #          signal rather than the wood.
+    # With false, `period_splits`, `series_end` and
+    # `incomplete_period_baseline` still delimit and truncate the series, but
+    # no baseline is derived from them.
+    # ------------------------------------------------------------------
+    woody_subtract: false
+    # Growth-period boundaries for the woody-minimum subtraction. Every campaign
+    # date strictly before the first split is period 0 (24/25); dates in
+    # [split0, split1) are period 1 (25/26); etc. Defaults straddle the leaf-off
+    # gap so each deep-winter minimum belongs to the preceding growing season.
+    period_splits:
+      - 2025-04-01
+      - 2026-03-15
+    # ------------------------------------------------------------------
+    # Woody baseline for a season that is still running.
+    #
+    # Turning the harmonized PAI (leaves + wood) into an LAI subtracts each
+    # season's leaf-off minimum. A season that has not reached leaf-off yet has
+    # no such minimum. Measured per period:
+    #   period 0 (24/25) 2024-09-20..2025-03-24  min 0.41 @ 2025-03-24  leaf-off
+    #   period 1 (25/26) 2025-04-11..2026-02-24  min 0.62 @ 2026-02-24  leaf-off
+    #   period 2 (26/27) 2026-04-02..2026-05-12  min 0.64 @ 2026-04-02  green-up
+    #
+    #   own       each period uses its own minimum. For period 2 that is its
+    #             opening value, not a woody baseline -> its LAI is deflated and
+    #             not comparable to the completed seasons.
+    #   previous  the trailing period reuses the previous period's per-trap
+    #             minimum (winter 2025/26 for the 2026 values). Rests on woody
+    #             area changing very little from one year to the next, which is
+    #             a good approximation for mature broadleaf over one year — and
+    #             it lets the 2026 flights be evaluated instead of discarded.
+    #
+    # With 'previous' the 2026 campaigns are usable, so `series_end` is off.
+    # Set series_end: 2026-02-24 (and this back to 'own') to drop them instead.
+    # The actual baseline subtracted is written per row as `woody_min` in
+    # harmonized_dhp_preprocessed.csv, so a carried-forward value is auditable.
+    # ------------------------------------------------------------------
+    incomplete_period_baseline: previous
+    series_end: null
+    calibration:
+      target: DHPLAI                     # in-situ series to calibrate against (DHPLAI | LTLAI)
+      overlap:                   # temporal overlap used to fit the slope
+        start: 2024-09-20
+        end:   2024-12-18
+    # Evaluation window of the long-term series: the full lidar record (38
+    # flights). Sample discovery spans this and the short-term date_range above.
+    # The harmonized PAI campaigns run
+    # 2024-09-20..2026-05-12, so the flights before the first campaign and
+    # after the last have no reference — see `extrapolate` below.
+    date_range:
+      start: 2024-04-30
+      end:   2026-06-23
+    ground_truth_interpolation:
+      enabled: true
+      # Interpolate between campaign dates only. With false (the default),
+      # acquisitions before the first / after the last campaign of a trap stay
+      # NaN: they are still plotted as model values but contribute no pair to
+      # the scatter or the metrics. Setting true holds the nearest endpoint
+      # flat, which would invent ground truth
+      # for the ~10 flights that precede all in-situ data.
+      extrapolate: false
+      # Reject interpolation across a long gap between campaigns: when the two
+      # measurements bracketing a flight are more than this many days apart,
+      # the reference is NaN instead of a straight line through them. The
+      # harmonized series has ~4-month gaps straddling green-up
+      # (2024-12-16 .. 2025-03-24), which is exactly where a linear reference
+      # is least defensible. null = off, any gap accepted. Try 60 to leave the
+      # spring flights plotted but unscored.
+      max_gap_days: null
+
+  batch_size: 32
+  # ------------------------------------------------------------------------
+  # Dataloader workers for inference. Measured on the full benchmark
+  # (62 144 samples, 1 942 batches): with the training default of 8 the GPU sat
+  # idle in ~14 of 20 one-second samples and a PointNet++ pass took ~99 min —
+  # the run is dataloader-bound, not GPU-bound. Each worker decompresses a
+  # ~150 k-point NPZ and subsamples it to n_points_per_sample (16 384).
+  # 'auto' = min(cpu_count, 40) - 2. Set an int to pin it.
+  # ------------------------------------------------------------------------
+  num_workers: 24
+  # 'random' matches the training-side default and is the only sensible
+  # choice with n_points_per_sample=16384: the CPU FPS in
+  # data/dataset.py is O(n*k) and ecosense cubes routinely contain
+  # 10**5 - 10**6 points, which makes a single batch take minutes.
+  point_sampling: random
+
+# ---------------------------------------------------------------------------
+# Non-deep reference baselines (scored via `--baseline` on the evaluate CLI).
+# These provide a comparison against established, non-deep methods on the same
+# in-situ ground truth.
+#
+#   beer_lambert  : label-free MacArthur-Horn / Beer-Lambert gap-fraction
+#                   inversion. No training, no calibration — the only parameter
+#                   is the optical constant below. It is run on the uncut
+#                   samples (`--baseline beer_lambert` forces source='raw' and
+#                   generates them for this config if missing), since the
+#                   inversion needs ground / through-canopy returns.
+#   random_forest : supervised, fit on the synthetic train split; configured in
+#                   configs/baselines.yaml and selected with
+#                   `--baseline random_forest`.
+#
+# Beer-Lambert results land under `<output_dir>/<experiment_name>/beer_lambert/`.
+# ---------------------------------------------------------------------------
+baselines:
+  output_dir: runs
+  experiment_name: ecosense_baselines
+  beer_lambert:
+    # G(theta)/cos(theta) in the Beer-Lambert law; 1.0 = the planophile
+    # (horizontal-leaf) case at nadir (a spherical leaf-angle distribution gives 0.5).
+    G_theta_over_cos_theta: 1.0
+    # Foliage clumping index Omega in (0, 1]. Discrete-return gap-fraction
+    # inversion yields *effective* LAI, which underestimates true LAI for
+    # clumped canopies; the textbook correction is LAI_true = LAI_eff / Omega.
+    # 1.0 = no correction (pure, transferable reference); set a site value
+    # below 1 (e.g. 0.7-0.9 for broadleaf) to apply the standard correction.
+    clumping_factor: 1.0
+
+  # -------------------------------------------------------------------------
+  # plot_gap — the second, parallel physics baseline (scripts/run_plot_gap_baseline.py).
+  #
+  # One LAI value per (litter trap, date), from a single gap-fraction inversion
+  # over a circular plot. No vertical profile, no per-footprint averaging. It
+  # does not replace `beer_lambert` above.
+  #
+  # Why a second one: the layered MacArthur-Horn form used by `beer_lambert` is
+  # established for waveform and terrestrial LiDAR but not for discrete-return
+  # ALS, where the per-layer recursion double-counts multi-return pulses. It is
+  # also inert for the comparison — the per-bin terms telescope, so the profile's
+  # sum equals the bulk value (measured agreement r = 0.9999 over 62,130
+  # footprints). This baseline computes that bulk value directly, which is what
+  # the discrete-return ALS literature reports.
+  #
+  # Chain:  Gap = N(z < ground_threshold_m)/N_total          (Zeng et al. 2026, Eq. 1)
+  #         PAI_eff = -ln(Gap) / k,  k = G(theta)/cos(theta) (Zeng et al. 2026, Eq. 2)
+  #         PAI     = PAI_eff / omega                        (clumping)
+  #         LAI     = (1 - alpha) * PAI                      (woody removal; Chen 1996)
+  #
+  # Read as source: `data/validation/ecosense/cubes_littertraps_ext28` — the
+  # clipped cubes, not the packed samples. The samples overlap (6 m context on a
+  # 2 m stride), are quantized to squares rather than a disk, and drop sparse
+  # footprints via `samples.min_points_per_sample`, all of which bias a plot-scale
+  # gap fraction. The cubes keep every return and retain `scan_angle_rank`, so
+  # theta is measured rather than assumed. They are not height-normalized, so the
+  # `dtm:` block above is applied per point by the script.
+  # -------------------------------------------------------------------------
+  plot_gap:
+    # Radius of the circular plot around each litter trap (m). Matches
+    # `eval.buffer_radius_m` so the baseline and the models describe the same
+    # ground area. A disk, not the square mosaic used for model aggregation:
+    # a gap fraction is a ratio over the beams that sampled an area, and the
+    # published method defines that area as a circle.
+    plot_radius_m: 10.9
+
+    # Height above ground below which a return counts as a ground return (m).
+    # 1.8 follows Zeng et al. (2026) Eq. 1 exactly, for comparability.
+    ground_threshold_m: 1.8
+
+    # Leaf projection coefficient. 0.5 = spherical (random) leaf-angle
+    # distribution, for which G = 0.5 at every zenith angle — the standard
+    # assumption (Campbell 1986) and the one Zeng et al. adopt, so the two
+    # methods compute the same quantity. This differs deliberately from
+    # `beer_lambert.G_theta_over_cos_theta: 1.0` above, the planophile
+    # (horizontal-leaf) case. Plausible range for real canopies is k in [0.5, 1.0]; report a
+    # sensitivity band rather than defending a point value.
+    G: 0.5
+
+    # theta is measured, not assumed: the mean |scan_angle_rank| of the returns
+    # actually inside the plot, which is what Zeng et al. do. Measured values at
+    # this site are ~21 deg, giving k = 0.5/cos(21 deg) ~ 0.536 — close to, but
+    # not exactly, 0.5. Assuming nadir (k = 0.5 flat) would overstate LAI by ~7%.
+    use_measured_scan_angle: true
+    fallback_scan_zenith_deg: 21.0     # used only if the LAS lacks a scan angle
+
+    # Foliage clumping index Omega in (0, 1]:  PAI = PAI_eff / omega.
+    # Provisional. There is no defensible table value for temperate broadleaf —
+    # Wei et al. (2019) find clumping varies seasonally most strongly in
+    # deciduous broadleaf forest, and this site's own ground-truth paper (Lotz
+    # et al. 2026) computes a per-image clumping index (LXG1) instead of quoting
+    # a constant. 0.85 is a mid-range value chosen a priori. Deriving omega from
+    # our own footprint statistics was tested and rejected: averaging
+    # per-footprint inversions is formally the Lang & Xiang (1986) correction,
+    # but at 2 m segments it gives omega ~ 0.989 — the clumping that matters is
+    # sub-2 m and invisible at that scale.
+    omega: 0.85
+
+    # Woody-to-total area ratio alpha in [0, 1):  LAI = (1 - alpha) * PAI.
+    # Provisional. A pulse is stopped by branches and stems as well as leaves, so
+    # the inversion returns plant area; alpha removes the woody part (Chen 1996).
+    # Destructively measured alpha spans 0-56% within a single species (Zou et al.
+    # 2018). 0.35 sits below the 0.45 implied by this site's own leaf-off minimum,
+    # because a fully exposed winter canopy overstates the growing-season woody
+    # contribution — leaves occlude branches. Zhu et al. (2020) measured that
+    # over-correction for airborne LiDAR at -0.94 LAI.
+    alpha: 0.35
+
+    # Only the combined factor (1 - alpha)/omega is identifiable from these
+    # data. Splits giving (1-alpha)/omega in [0.73, 0.79] produce results
+    # identical to three decimals. Vary the combined factor for sensitivity, not
+    # the individual constants. And none of G, omega or alpha changes the
+    # calibrated metrics at all — a constant rescaling is exactly what the
+    # 2-parameter calibration absorbs — so they move the uncalibrated row only.
+
+    # Drop returns above this height above ground (noise, birds) before counting.
+    max_height_m: 50
+    # Floor on the gap fraction so a fully closed plot stays finite.
+    min_gap_fraction: 0.0001
+
+# ---------------------------------------------------------------------------
+# Hardware. Overrides the `hardware` block stored in the training run's
+# config_resolved.yaml so an evaluation does not collide with a training
+# job (or another job) on the GPU that happened to be used at training
+# time. Only the first entry of `devices` is used by the single-GPU eval
+# code path (see `validation/eval.py::run_inference`). The CLI flag
+# `--device cuda:N` still takes precedence over this block.
+#
+# Indices are interpreted relative to `CUDA_VISIBLE_DEVICES`. To pin a
+# specific physical GPU regardless of who else is using the machine,
+# launch with e.g.:
+#   CUDA_VISIBLE_DEVICES=1 dl-lidar-lai-ecosense-evaluate ...
+# and keep `devices: [0]` below.
+# ---------------------------------------------------------------------------
+hardware:
+  devices: [0]

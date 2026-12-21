@@ -1,0 +1,86 @@
+diff --git a/.dockerignore b/.dockerignore
+new file mode 100644
+index 00000000..db248c30
+--- /dev/null
++++ b/.dockerignore
+@@ -0,0 +1,15 @@
++# Simulation output — tens of GB, never needed inside the image.
++# The notebooks write to these paths via the bind mount at runtime.
++output/
++example_notebooks/output/
++
++# Host build tree: stale artifacts that would confuse the in-container build
++build/
++
++# Editor / interpreter cruft
++**/.ipynb_checkpoints/
++**/__pycache__/
++*.pyc
++
++# NOTE: .git is deliberately NOT ignored - setuptools_scm needs it to
++# derive the package version at build time.
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 059dcd21..ddc20d71 100755
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -66,7 +66,9 @@ add_library(helios)
+ find_package(GDAL CONFIG REQUIRED)
+ find_package(tinyxml2 REQUIRED)
+ find_package(glm REQUIRED)
+-find_package(Boost REQUIRED COMPONENTS system thread regex filesystem iostreams random)
++# Boost.System is header-only since 1.69 and the compiled library was removed
++# in Boost 1.89, so it is no longer requested as a component.
++find_package(Boost REQUIRED COMPONENTS thread regex filesystem iostreams random)
+ find_package(Armadillo REQUIRED)
+ find_package(LAPACK REQUIRED)
+ find_package(BLAS REQUIRED)
+@@ -108,7 +110,6 @@ target_link_libraries(helios
+     GDAL::GDAL
+     tinyxml2::tinyxml2
+     glm::glm
+-    Boost::system
+     Boost::thread
+     Boost::regex
+     Boost::filesystem
+diff --git a/pyproject.toml b/pyproject.toml
+index 6d7ee29c..eb8a90c9 100755
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -26,7 +26,7 @@ metadata.version.provider = "scikit_build_core.metadata.setuptools_scm"
+ sdist.include = ["python/helios/_version.py"]
+ 
+ [tool.scikit-build.cmake]
+-minimum-version = "3.18"
++version = ">=3.18"
+ 
+ [tool.scikit-build.cmake.define]
+ BUILD_DOCS = "OFF"
+diff --git a/python/helios/data/platforms.xml b/python/helios/data/platforms.xml
+index b4c82ca0..4aa96865 100644
+--- a/python/helios/data/platforms.xml
++++ b/python/helios/data/platforms.xml
+@@ -42,7 +42,7 @@
+ 
+ 	<platform id="copter_linearpath" name="Quadrocopter UAV" type="linearpath">
+ 		<scannerMount x="0" y="0" z="0.2">
+-			<rot axis="x" angle_deg="175" />
++			<rot axis="x" angle_deg="-90" />
+ 		</scannerMount>
+ 	</platform>
+ 	<!-- ###################### END ALS Platforms ###################### -->
+diff --git a/python/helios/helios_python.cpp b/python/helios/helios_python.cpp
+index b4f239a0..72277e2a 100644
+--- a/python/helios/helios_python.cpp
++++ b/python/helios/helios_python.cpp
+@@ -193,11 +193,6 @@ PYBIND11_MODULE(_helios, m)
+ 
+   py::implicitly_convertible<py::iterable, VectorString>();
+   py::register_exception<HeliosException>(m, "HeliosException");
+-  py::register_exception<std::out_of_range>(m, "IndexError", PyExc_IndexError);
+-  py::register_exception<std::invalid_argument>(
+-    m, "ValueError", PyExc_ValueError);
+-  py::register_exception<std::runtime_error>(
+-    m, "RuntimeError", PyExc_RuntimeError);
+ 
+   // Enable GDAL (Load its drivers)
+   GDALAllRegister();

@@ -1,0 +1,376 @@
+# configs/generated/exp21/v2_foliage_max75_zshift_exp21e_pointnetpp_feature_mlp.yaml with hardware.devices [0]: evaluation under CUDA_VISIBLE_DEVICES (scripts/train_exp21.sh)
+mesh_root: /mnt/ssds/tj1023/meshes/growpy/data/output/ml_data/done
+scan_root: /mnt/ssds/tj1023/virtual_laserscanning/helios/example_notebooks/output/ml_data/spacing_13_68m_pulse10
+output_root: /mnt/ssds/tj1023/dl_lidar_lai/data/v2_foliage_max75_zshift
+mesh_filename: forest_combined.obj
+mtl_filename: forest_combined.mtl
+points_glob: '**/combined/combined_points_classified.la[sz]'
+include_stands:
+- stand_2trees_beech_dist5m_height15m_dens050_res16_foliage025
+- stand_2trees_beech_dist5m_height15m_dens050_res16_foliage050
+- stand_2trees_beech_dist5m_height15m_dens050_res16_foliage075
+- stand_2trees_maple_dist5m_height30m_dens050_foliage033
+- stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage010
+- stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage040
+- stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage070
+- stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage010
+- stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage040
+- stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage070
+- stand_4trees_deciduous_dist4m_height10m_dens000_foliage020
+- stand_4trees_deciduous_dist4m_height10m_dens000_foliage060
+- stand_4trees_deciduous_dist4m_height10m_dens050_foliage020
+- stand_4trees_deciduous_dist4m_height10m_dens050_foliage060
+- stand_4trees_deciduous_dist4m_height10m_dens100_foliage020
+- stand_4trees_deciduous_dist4m_height10m_dens100_foliage060
+- stand_4trees_deciduous_dist4m_height15m_dens000_foliage020
+- stand_4trees_deciduous_dist4m_height15m_dens000_foliage060
+- stand_4trees_deciduous_dist4m_height15m_dens050_foliage020
+- stand_4trees_deciduous_dist4m_height15m_dens050_foliage060
+- stand_4trees_deciduous_dist4m_height15m_dens100_foliage020
+- stand_4trees_deciduous_dist4m_height15m_dens100_foliage060
+- stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage020
+- stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage060
+- stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage020
+- stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage060
+- stand_5trees_beechmaple_dist5m_height20m_dens020_foliage033
+- stand_5trees_beechmaple_dist5m_height20m_dens020_foliage067
+- stand_5trees_beechmaple_dist5m_height20m_dens060_foliage033
+- stand_5trees_beechmaple_dist5m_height20m_dens060_foliage067
+- stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage001
+- stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage034
+- stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage067
+- stand_5trees_mixed_dist3m_height15m_dens020_foliage001
+- stand_5trees_mixed_dist3m_height15m_dens020_foliage034
+- stand_5trees_mixed_dist3m_height15m_dens020_foliage067
+- stand_5trees_mixed_dist3m_height15m_dens050_foliage001
+- stand_5trees_mixed_dist3m_height15m_dens050_foliage034
+- stand_5trees_mixed_dist3m_height15m_dens050_foliage067
+- stand_6trees_all_dist5m_height10m_dens000_foliage020
+- stand_6trees_all_dist5m_height10m_dens000_foliage060
+- stand_6trees_all_dist5m_height10m_dens050_foliage020
+- stand_6trees_all_dist5m_height10m_dens050_foliage060
+- stand_6trees_all_dist5m_height10m_dens100_foliage020
+- stand_6trees_all_dist5m_height10m_dens100_foliage060
+- stand_6trees_all_dist5m_height5m_dens000_foliage020
+- stand_6trees_all_dist5m_height5m_dens000_foliage060
+- stand_6trees_all_dist5m_height5m_dens050_foliage020
+- stand_6trees_all_dist5m_height5m_dens050_foliage060
+- stand_6trees_all_dist5m_height5m_dens100_foliage020
+- stand_6trees_all_dist5m_height5m_dens100_foliage060
+exclude_stands: []
+logging:
+  level: INFO
+  log_file: run.log
+seed: 1337
+ground_filter:
+  enabled: true
+  z_min: 1
+  suffix: _zmin{z_min:d}m
+  output_subdir: filtered_pc
+  overwrite: false
+voxelize:
+  resolution: 1.0
+  output_subdir: voxels_1m
+  zarr_chunk_xy: 32
+  zarr_chunk_z: 32
+  zarr_compressor: blosc
+  overwrite: false
+  leaf_identification:
+    use_helios_classification: true
+    leaf_keywords:
+    - leaves
+    - leaf
+    - foliage
+    - needle
+    wood_keywords:
+    - twig
+    - bark
+    - branch
+    - wood
+    - stem
+    - trunk
+    - fruit
+  leaves_double_sided: false
+  mesh_face_chunk: 200000
+  pc_use_filtered: true
+  store_point_xyz: true
+  store_number_of_returns: true
+  store_return_number: true
+  num_workers: auto
+  max_workers: 8
+  validate: true
+samples:
+  output_subdir: samples
+  context_size_xy: 6
+  prediction_size_xy: 2
+  prediction_size_z: 2
+  stride_xy: 2
+  max_height_m: 50
+  min_points_per_sample: 100
+  drop_if_no_leaf_in_context: false
+  zero_profile_below_z_min_m: from_preprocess
+  format: npz
+  per_stand_subdir: true
+  metadata_file: samples_index.parquet
+  resume: true
+  num_workers: auto
+splits:
+  output_file: splits.json
+  ratios:
+    train: 0.7
+    val: 0.15
+    test: 0.15
+  resume: true
+  variant_subdirs:
+  - samples
+  - samples_thinned
+  - samples_rotated
+  - samples_zshift
+  - samples_zshift_thinned
+  - samples_zshift_rotated
+experiment:
+  name: v2_foliage_max75_zshift_exp21e_pointnetpp_feature_mlp
+  output_dir: runs
+data:
+  storage: zarr
+  n_points_per_sample: 16384
+  point_sampling: random
+  prefetch_factor: 4
+  prewarm:
+    enabled: true
+    splits:
+    - train
+    - val
+    threads: 16
+  features:
+    use_xyz: true
+    use_number_of_returns: true
+    use_return_number: true
+    use_handcrafted: false
+  on_the_fly:
+    random_yaw: false
+    random_thinning:
+      enabled: false
+      keep_fraction_range:
+      - 0.4
+      - 1.0
+    random_jitter:
+      enabled: false
+      sigma: 0.02
+model:
+  name: pointnet2_ssg
+  in_channels: 5
+  sa_layers:
+  - npoint: 2048
+    radius: 0.1
+    nsample: 32
+    mlp:
+    - 64
+    - 64
+    - 128
+  - npoint: 512
+    radius: 0.2
+    nsample: 32
+    mlp:
+    - 128
+    - 128
+    - 256
+  - npoint: 128
+    radius: 0.4
+    nsample: 32
+    mlp:
+    - 256
+    - 256
+    - 512
+  global_mlp:
+  - 512
+  - 1024
+  head_hidden:
+  - 512
+  - 256
+  head_activation: softplus
+  separate_total_head: false
+  fuse_handcrafted: true
+  handcrafted_mlp:
+  - 64
+  - 64
+  head:
+    name: vertical_attention
+    d_model: 128
+    n_heads: 4
+    n_layers: 2
+    dropout: 0.1
+  column_cap:
+    enabled: true
+    min_returns: 3
+loss:
+  kind: huber
+  huber_delta: 0.2
+  weight_profile: 5.0
+  weight_total: 2.0
+  total_log_space: true
+  profile_log_space: false
+  canopy_top_mask:
+    enabled: true
+    eps: 1.0e-06
+    above_weight: 0.05
+train:
+  epochs: 40
+  batch_size: 32
+  num_workers: 8
+  pin_memory: true
+  optimizer:
+    name: adamw
+    lr: 0.0005
+    weight_decay: 0.0001
+  scheduler:
+    name: cosine
+    warmup_epochs: 5
+    min_lr_factor: 0.01
+  amp: true
+  amp_dtype: bf16
+  grad_clip: 5.0
+  ckpt_every: 1
+  resume: null
+  cudnn_benchmark: true
+  tf32: true
+  compile: false
+  ema:
+    enabled: true
+    decay: 0.999
+  sampling:
+    kind: inverse_freq
+    bins:
+    - 0.0
+    - 1.0
+    - 2.0
+    - 3.0
+    - 5.0
+    - 7.0
+    - 10.0
+    - 15.0
+    - 20.0
+    - 30.0
+    - .inf
+    power: 0.5
+    min_weight: 0.2
+    max_weight: 20.0
+hardware:
+  devices:
+  - 0
+  ddp: true
+  ddp_timeout_minutes: 60
+  cpu_limit: 40
+  ram_limit_gb: 400
+eval:
+  batch_size: 32
+  point_sampling: random
+  out_subdir: eval
+  plots:
+    pred_vs_true: true
+    residuals: true
+    profile_overlay: true
+    error_vs_npoints: true
+    error_per_stand: true
+    per_stand_calibration: true
+    per_bin_r2_bar: true
+    mae_per_lai_range: true
+    per_lai_range_bins:
+    - 0.0
+    - 1.0
+    - 2.0
+    - 3.0
+    - 4.0
+    - 5.0
+    - 6.0
+    - 7.0
+    - 8.0
+    - 9.0
+    - 10.0
+    - 11.0
+    - 12.0
+    - 14.0
+    - 16.0
+    - 18.0
+    - 20.0
+    - 25.0
+    - 30.0
+    - 40.0
+    - 50.0
+    - 60.0
+    - .inf
+dataset_definition:
+  name: v2_foliage_max75
+  rule: 'foliage percentage (foliageNNN at the end of the stand id) <= 75: every stand
+    except the foliage100 ones'
+  n_stands: 51
+  smoke_subset: false
+  meshes: /mnt/ssds/tj1023/meshes/growpy/data/output/ml_data/done/<stand>/forest_combined.obj
+  scans: /mnt/ssds/tj1023/virtual_laserscanning/helios/example_notebooks/output/ml_data/spacing_13_68m_pulse10/<stand>/<run>/combined/combined_points_classified.las
+  scan_setting:
+    setting: pulse10
+    pulse_ns: 10
+    window_ns: 2.5
+  scan_record: <run>/scan_report/rescan_ok.json, written by experimental/penetration_test/rescan/rescan_pulse10.sh;
+    the runs used are listed in <output_root>/checks/v2_scans.json
+  mirrors: /mnt/ssds/tj1023/dl_lidar_lai/data/new_foliage_max75
+  settings_checked_against: runs/new_foliage_max75_exp16d_feature_mlp/config_resolved.yaml
+  splits:
+    train:
+    - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage025
+    - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage050
+    - stand_2trees_beech_dist5m_height15m_dens050_res16_foliage075
+    - stand_2trees_maple_dist5m_height30m_dens050_foliage033
+    - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage010
+    - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage040
+    - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage070
+    - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage010
+    - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage040
+    - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage070
+    - stand_4trees_deciduous_dist4m_height10m_dens000_foliage060
+    - stand_4trees_deciduous_dist4m_height10m_dens050_foliage020
+    - stand_4trees_deciduous_dist4m_height10m_dens100_foliage020
+    - stand_4trees_deciduous_dist4m_height10m_dens100_foliage060
+    - stand_4trees_deciduous_dist4m_height15m_dens000_foliage020
+    - stand_4trees_deciduous_dist4m_height15m_dens000_foliage060
+    - stand_4trees_deciduous_dist4m_height15m_dens050_foliage020
+    - stand_4trees_deciduous_dist4m_height15m_dens100_foliage020
+    - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage020
+    - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage033
+    - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage067
+    - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage033
+    - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage067
+    - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage001
+    - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage034
+    - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage067
+    - stand_5trees_mixed_dist3m_height15m_dens020_foliage001
+    - stand_5trees_mixed_dist3m_height15m_dens020_foliage067
+    - stand_5trees_mixed_dist3m_height15m_dens050_foliage067
+    - stand_6trees_all_dist5m_height10m_dens050_foliage060
+    - stand_6trees_all_dist5m_height10m_dens100_foliage020
+    - stand_6trees_all_dist5m_height10m_dens100_foliage060
+    - stand_6trees_all_dist5m_height5m_dens000_foliage060
+    - stand_6trees_all_dist5m_height5m_dens050_foliage060
+    - stand_6trees_all_dist5m_height5m_dens100_foliage020
+    - stand_6trees_all_dist5m_height5m_dens100_foliage060
+    val:
+    - stand_4trees_deciduous_dist4m_height10m_dens050_foliage060
+    - stand_4trees_deciduous_dist4m_height15m_dens050_foliage060
+    - stand_4trees_deciduous_dist4m_height15m_dens100_foliage060
+    - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage020
+    - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage060
+    - stand_6trees_all_dist5m_height10m_dens000_foliage060
+    - stand_6trees_all_dist5m_height10m_dens050_foliage020
+    - stand_6trees_all_dist5m_height5m_dens050_foliage020
+    test:
+    - stand_4trees_deciduous_dist4m_height10m_dens000_foliage020
+    - stand_4trees_deciduous_dist4m_height20m_dens050_res16_foliage060
+    - stand_5trees_mixed_dist3m_height15m_dens020_foliage034
+    - stand_5trees_mixed_dist3m_height15m_dens050_foliage001
+    - stand_5trees_mixed_dist3m_height15m_dens050_foliage034
+    - stand_6trees_all_dist5m_height10m_dens000_foliage020
+    - stand_6trees_all_dist5m_height5m_dens000_foliage020
+  definition_file: configs/generated/v2/v2_foliage_max75.yaml
+  base_dataset: /mnt/ssds/tj1023/dl_lidar_lai/data/v2_foliage_max75
+  zshift_dataset: /mnt/ssds/tj1023/dl_lidar_lai/data/v2_foliage_max75_zshift
+  zshift_build_record: /mnt/ssds/tj1023/dl_lidar_lai/data/v2_foliage_max75_zshift/build/manifest.json

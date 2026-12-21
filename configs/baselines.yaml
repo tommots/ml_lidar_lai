@@ -1,0 +1,64 @@
+# Configuration for the supervised Random-Forest baseline on the synthetic data.
+# Where to read packed-sample NPZ files from (same as training): the lists of
+# `dataset: {version, subset}` (configs/data.yaml), data/<v>/subsets/<s>/splits.json.
+# A fit writes runs/<experiment.name>/random_forest/ (model.joblib + its
+# config_resolved.yaml); `dl-lidar-lai-baselines --score-only --out-dir DIR`
+# re-scores a fitted model without a refit.
+data_config:    configs/data.yaml
+samples_config: configs/samples.yaml
+seed: 1337
+
+experiment:
+  name:       random_forest_v2_foliage_max75_zshift
+  output_dir: runs                  # runs/<experiment.name>/random_forest/
+
+# Training data: the subset the study's models are trained on (docs/DATA.md §8.2). Overrides the scratch version of
+# configs/data.yaml.
+dataset:
+  version: v2
+  subset:  foliage_max75_zshift
+
+# ----- Resource limits -------------------------------------------------------
+# cpu_limit also caps the RandomForest joblib pool (n_jobs is clamped to this);
+# the --cpu-limit CLI flag overrides this value. ram_limit_gb only triggers a
+# warning if exceeded -- the streaming I/O pass keeps peak RAM bounded by never
+# caching the heavy point arrays.
+hardware:
+  cpu_limit:    40
+  ram_limit_gb: 400
+
+# ----- Random-Forest hyperparameters -----------------------------------------
+# Supervised reference fit on the synthetic train split. The label-free
+# Beer-Lambert reference is a physics baseline for the real (ecosense) data and
+# is configured in configs/ecosense.yaml, not here.
+baselines:
+  random_forest:
+    enabled: true
+    n_estimators:    300
+    max_depth:       null           # null = grow until pure
+    min_samples_leaf: 2
+    n_jobs:          -1             # -1 = use all cores (capped by --cpu-limit)
+    # LAI cap (src/dl_lidar_lai/models/column_cap.py), applied after prediction:
+    # the profile forest's output is zeroed above the highest 2 m bin with
+    # >= min_returns returns among all the sample's points inside the 2 x 2 m
+    # prediction footprint; the total stays the total forest's prediction and is
+    # set to 0 when no bin qualifies. The forests and the feature vector are not
+    # affected. Stored in model.joblib, so the ECOSENSE evaluation of the fitted
+    # model applies the same cap (a column_cap block in the config used there must
+    # match it). false (or the key absent) = exactly the predictions without the cap.
+    # On in the study's Random Forest (exp21b).
+    column_cap:
+      enabled:     true
+      min_returns: 3
+
+# ----- Evaluation settings (re-uses training/evaluate.py helpers) ------------
+eval:
+  out_subdir: ""                    # results land at runs/<experiment.name>/random_forest/
+  plots:
+    pred_vs_true:           true
+    residuals:              true
+    profile_overlay:        true
+    error_vs_npoints:       true
+    error_per_stand:        true
+    per_stand_calibration:  true
+    per_bin_r2_bar:         true

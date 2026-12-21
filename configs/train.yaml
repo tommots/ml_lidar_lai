@@ -1,0 +1,403 @@
+# =============================================================================
+# Training & evaluation
+# =============================================================================
+data_config:    configs/data.yaml
+samples_config: configs/samples.yaml
+seed: 1337
+
+experiment:
+  # Keep this aligned with the active model block below.
+  name:      pointnet2_v2_foliage_max75_zshift   # name of the run; used in logging and as a subdir under `output_dir` for checkpoints and eval outputs.
+  output_dir: runs                  # runs/<name>/
+
+# Training data: the subset the study's models are trained on (docs/DATA.md §8.2). Overrides the scratch version of
+# configs/data.yaml.
+dataset:
+  version: v2
+  subset:  foliage_max75_zshift
+
+# ----- DataLoader / features -------------------------------------------------
+data:
+  # Storage backend for samples consumed by the dataloader.
+  #   npz  - one .npz per sample, read through the subset's splits.json (`dl-lidar-lai-subset build`).
+  #   zarr - a single packed Zarr store per split with faster random access.
+  #          The stores of a subset are data/<version>/subsets/<subset>/zarr/
+  #          {train,val,test}/store.zarr, each with a store_info.json that the
+  #          trainer checks against the subset's list (built by
+  #          `dl-lidar-lai-subset build --version V --subset S --pack`; the
+  #          dataset is `dataset: {version, subset}`, from configs/data.yaml).
+  #          npz and zarr read the same lists in the same order.
+  storage:             zarr
+  n_points_per_sample: 16384       # Points kept per tall-column sample. Raw columns hold
+                                   # roughly 5e5 - 1e6 returns; 16384 gives reasonable
+                                   # vertical coverage for PointNet++-class models. Lower
+                                   # to 8192 if VRAM is tight; raise above 32768 only with
+                                   # PointNeXt or a sparse-CNN backbone.
+  point_sampling:      random       # random | fps  (random is the training default)
+  prefetch_factor:     4            # DataLoader prefetch per worker. null uses the library default (2).
+  # Page-cache prewarm for Zarr stores. On a cold cache the first epoch
+  # is dominated by random small-file reads from NVMe (5-10 s stalls every
+  # few batches with a 100 GB store); sequentially streaming the chunk
+  # files into the kernel's page cache up front turns the rest of training
+  # into RAM-bandwidth-limited reads. The cache is per-node and survives
+  # across runs, so once a store has been warmed (e.g. by the previous run
+  # or by `vmtouch`) you can leave this disabled. Honored only for
+  # storage=zarr; under DDP only local rank 0 prewarms and other ranks
+  # wait at a barrier.
+  prewarm:
+    enabled:  true                  # set false to skip (e.g. when cache is hot)
+    splits:   [train, val]          # which split stores to warm
+    threads:  16                    # parallel readers (NVMe scales well past 8)
+  features:
+    use_xyz:                true
+    # Per-pulse return-related channels. Each is an independent input
+    # channel in [0, 1] (uint8 LAS field divided by ``n_returns_max=7``).
+    # Any subset can be enabled; ``model.in_channels`` must equal
+    #   3*use_xyz + use_number_of_returns + use_return_number.
+    # The default below enables both return-related channels
+    # (xyz + number_of_returns + return_number = 5 channels), matching
+    # the dual-NOR preprocessing default. Set either flag to false to
+    # drop the corresponding channel; for an xyz-only inference path,
+    # disable both. If a flag is enabled but the dataset was
+    # preprocessed without that field, loading raises a RuntimeError
+    # pointing back here.
+    use_number_of_returns:  true
+    use_return_number:      true
+    # Hand-crafted (Random-Forest-style) per-sample feature vector: height
+    # percentiles, z-bin counts, vertical entropy, multi-return fraction, ...
+    # (handcrafted_feature_dim = n_z + 10). Computed in world meters, so it is
+    # independent of the xyz normalization. Leave false for the standard point
+    # models; it is auto-enabled when the selected model consumes it
+    # (model.name: feature_mlp, or PointNet++ model.fuse_handcrafted: true).
+    # Set true explicitly only to force the extra channel for other reasons.
+    use_handcrafted:        false
+  # On-the-fly augmentations applied inside the DataLoader (independent of the
+  # offline augmentation stages, docs/WORKFLOW.md §6).
+  # Off in the study's runs: the training lists already hold the rotated, thinned and z-shifted copies.
+  on_the_fly:
+    random_yaw:        false
+    random_thinning:   { enabled: false, keep_fraction_range: [0.4, 1.0] }
+    random_jitter:     { enabled: false, sigma: 0.02 }
+
+# ----- Model -----------------------------------------------------------------
+# PointNet++ SSG with the LAI cap, the configuration of the study's PointNet++ (exp21,
+# docs/EXPERIMENTS.md §3). The alternative model blocks follow below.
+model:
+  name:           pointnet2_ssg
+  in_channels:    5                 # 3*use_xyz + use_number_of_returns + use_return_number; must match data.features.
+  # Coordinates inside a sample are normalized so xy lies in [-0.5, 0.5] and
+  # z in [0, 1] (z divided by max_height_m, xy divided by context_size_xy).
+  # Ball-query radii below are expressed in those normalized units; e.g. with
+  # context_size_xy=6 m and max_height_m=50 m, radius=0.10 corresponds to
+  # ~0.6 m of xy distance and 5 m of vertical distance.
+  sa_layers:
+    - { npoint: 2048, radius: 0.10, nsample: 32, mlp: [64, 64, 128] }
+    - { npoint: 512,  radius: 0.20, nsample: 32, mlp: [128, 128, 256] }
+    - { npoint: 128,  radius: 0.40, nsample: 32, mlp: [256, 256, 512] }   # extra SA layer for tall-column receptive field
+  global_mlp:     [512, 1024]
+  head_hidden:    [512, 256]        # only used when head.name = mlp
+  head_activation: softplus         # ensures partial-LAI >= 0
+  separate_total_head: false        # if true, predict total LAI independently of the profile sum
+  # Late fusion of the hand-crafted (Random-Forest-style) feature vector. When
+  # true, the per-sample descriptor is encoded by handcrafted_mlp and
+  # concatenated to the global point feature before the head, injecting a
+  # domain-invariant prior to improve synthetic->real transferability. Setting
+  # this auto-enables data.features.use_handcrafted. Off in exp21; exp21e to exp21g
+  # (the fusions, docs/EXPERIMENTS.md §3) switch it on.
+  fuse_handcrafted: false
+  handcrafted_mlp:  [64, 64]        # encoder widths for the hand-feature branch
+  # Optional fusion-rebalancing knobs (each "(off: ...)" note gives the value
+  # that disables it, which is also the code default). They push transfer
+  # toward the RF / the points-free feature_mlp.
+  fuse_point_proj:    128             # >0: project the ~1024-d point feature to this width before
+                                    #     concatenation so it cannot drown out the hand branch (try 128) (off: 0).
+  fuse_normalize:     true         # LayerNorm each branch so neither dominates by magnitude. (off: false).
+  fuse_point_dropout: 0.2                # train-time prob of zeroing the whole point branch (modality
+                                    #     dropout), forcing the head to use hand features (try 0.3-0.5). (off: 0.0)
+  fuse_aux_head:      true         # add an auxiliary head predicting LAI from the hand branch alone. (off: false)
+  fuse_aux_weight:    0.2                # loss weight for that aux head (e.g. 0.3); only used if fuse_aux_head. (off: 0.0)
+  # Output-head selection. `vertical_attention` is well suited to the
+  # tall-column regime where n_z = max_height_m / prediction_size_z is large.
+  head:
+    name:        vertical_attention   # mlp | vertical_attention
+    d_model:     128
+    n_heads:     4
+    n_layers:    2
+    dropout:     0.1
+  # LAI cap (src/dl_lidar_lai/models/column_cap.py). Zeroes every 2 m bin above
+  # the highest bin that holds >= min_returns returns among all the sample's
+  # points (before the n_points_per_sample subsample) inside the 2 x 2 m
+  # prediction footprint; -1 (no such bin) zeroes the whole profile. Total LAI =
+  # sum of the capped profile. Applied inside the forward pass of every model
+  # (models.forward_model), so the training loss, validation, test evaluation and
+  # ECOSENSE inference all see the capped profile; archived in
+  # config_resolved.yaml, so --use-run-config and the ECOSENSE evaluation of the
+  # run pick it up. Valid for every model block below (put it in the block you
+  # use). false (or the key absent) = exactly the predictions without the cap.
+  column_cap:
+    enabled:     true
+    min_returns: 3                  # returns a 2 m bin of the footprint column needs to count as occupied
+
+# ----- Alternative architectures (uncomment one in place of the model: block) -
+# Keep the run name (experiment.name) consistent with the model block used.
+#
+# PointNet++ SSG without fusion (the keys of the model: block above):
+# name:           pointnet2_ssg
+# in_channels:    5                 # 3*use_xyz + use_number_of_returns + use_return_number; must match data.features.
+# # Coordinates inside a sample are normalized so xy lies in [-0.5, 0.5] and
+# # z in [0, 1] (z divided by max_height_m, xy divided by context_size_xy).
+# # Ball-query radii below are expressed in those normalized units; e.g. with
+# # context_size_xy=6 m and max_height_m=50 m, radius=0.10 corresponds to
+# # ~0.6 m of xy distance and 5 m of vertical distance.
+# sa_layers:
+#   - { npoint: 2048, radius: 0.10, nsample: 32, mlp: [64, 64, 128] }
+#   - { npoint: 512,  radius: 0.20, nsample: 32, mlp: [128, 128, 256] }
+#   - { npoint: 128,  radius: 0.40, nsample: 32, mlp: [256, 256, 512] }   # extra SA layer for tall-column receptive field
+# global_mlp:     [512, 1024]
+# head_hidden:    [512, 256]        # only used when head.name = mlp
+# head_activation: softplus         # ensures partial-LAI >= 0
+# separate_total_head: false        # if true, predict total LAI independently of the profile sum
+# # Late fusion of the hand-crafted (Random-Forest-style) feature vector. When
+# # true, the per-sample descriptor is encoded by handcrafted_mlp and
+# # concatenated to the global point feature before the head, injecting a
+# # domain-invariant prior to improve synthetic->real transferability. Setting
+# # this auto-enables data.features.use_handcrafted.
+# fuse_handcrafted: false
+# handcrafted_mlp:  [64, 64]        # encoder widths for the hand-feature branch
+# # Optional fusion-rebalancing knobs, all off at the values below. They push
+# # transfer toward the RF / the points-free feature_mlp.
+# fuse_point_proj:    0             # >0: project the ~1024-d point feature to this width before
+#                                   #     concatenation so it cannot drown out the hand branch (try 128).
+# fuse_normalize:     false         # LayerNorm each branch so neither dominates by magnitude.
+# fuse_point_dropout: 0.0           # train-time prob of zeroing the whole point branch (modality
+#                                   #     dropout), forcing the head to use hand features (try 0.3-0.5).
+# fuse_aux_head:      false         # add an auxiliary head predicting LAI from the hand branch alone.
+# fuse_aux_weight:    0.0           # loss weight for that aux head (e.g. 0.3); only used if fuse_aux_head.
+# # Output-head selection. `vertical_attention` is well suited to the
+# # tall-column regime where n_z = max_height_m / prediction_size_z is large.
+# head:
+#   name:        vertical_attention   # mlp | vertical_attention
+#   d_model:     128
+#   n_heads:     4
+#   n_layers:    2
+#   dropout:     0.1
+
+
+# Hand-crafted-feature MLP (diagnostic synth->real transfer ablation). Ignores
+# the raw points and predicts LAI purely from the Random-Forest feature vector,
+# so it is the learned analogue of the RF baseline. If this transfers to real
+# (ecosense) data like the RF while the point models do not, the domain gap is
+# attributable to the raw-point branch, not missing information. The data knob
+# data.features.use_handcrafted is auto-enabled when this model is selected.
+# model:
+#   name:               feature_mlp
+#   hidden:             [256, 256, 128]
+#   head_activation:    softplus
+#   head:
+#     name:        vertical_attention   # mlp | vertical_attention
+#     d_model:     128
+#     n_heads:     4
+#     n_layers:    2
+#     dropout:     0.1
+
+
+
+
+# Vanilla PointNet (flat reference for the architecture comparison). Same
+# input channels and head as the PointNet++ default; the only change is the
+# removal of the local set-abstraction hierarchy. The global feature width
+# (feat_mlp2[-1]=1024) and head are matched to PointNet++ so the comparison
+# isolates the effect of local context.
+# model:
+#   name:               pointnet
+#   in_channels:        5
+#   use_xyz:            true
+#   feat_mlp1:          [64, 64]
+#   feat_mlp2:          [64, 128, 1024]
+#   use_input_tnet:     true
+#   use_feature_tnet:   false        # feature T-Net needs an orthogonality
+#                                    # regularizer that is not wired into the
+#                                    # regression loss; leave off by default.
+#   global_mlp:         [512, 256]
+#   head_activation:    softplus
+#   head:
+#     name:        vertical_attention
+#     d_model:     128
+#     n_heads:     4
+#     n_layers:    2
+#     dropout:     0.1
+#
+# KPConv (rigid Kernel-Point Convolution). The downsampling schedule mirrors
+# the PointNet++ SSG default (same npoint/radius/nsample per stage) so the
+# receptive fields match and the comparison is about the convolution
+# operator. Radii are in the normalized footprint frame. Per-stage residual
+# KPConv blocks (n_blocks) add depth at fixed resolution; keep n_blocks small
+# on the first (npoint=2048) stage to bound memory.
+# model:
+#   name:               kpconv
+#   in_channels:        5
+#   n_kernel_points:    15           # 1 center + 14 shell points
+#   kp_radius_factor:   0.7          # kernel-point shell radius / ball radius
+#   sigma_factor:       0.30         # influence sigma / ball radius
+#   stages:
+#     - { npoint: 2048, radius: 0.10, nsample: 32, out_channels: 64,  n_blocks: 1 }
+#     - { npoint: 512,  radius: 0.20, nsample: 32, out_channels: 128, n_blocks: 1 }
+#     - { npoint: 128,  radius: 0.40, nsample: 32, out_channels: 256, n_blocks: 1 }
+#   global_mlp:         [512, 1024]
+#   head:
+#     name:        vertical_attention
+#     d_model:     128
+#     n_heads:     4
+#     n_layers:    2
+#     dropout:     0.1
+#
+# model:
+#   name:               pointnext_s
+#   in_channels:        3
+#   stages:
+#     - { npoint: 1024, radius: 0.4, nsample: 32, out_channels: 64,  n_blocks: 1 }
+#     - { npoint: 256,  radius: 0.8, nsample: 32, out_channels: 128, n_blocks: 1 }
+#     - { npoint: 64,   radius: 1.6, nsample: 32, out_channels: 256, n_blocks: 1 }
+#   global_mlp:         [256, 512]
+#   head: { name: mlp, hidden: [256, 128] }
+#
+# model:
+#   name:               pn2_z_hybrid
+#   in_channels:        3
+#   sa_layers:
+#     - { npoint: 1024, radius: 0.4, nsample: 32, mlp: [64, 64, 128] }
+#     - { npoint: 256,  radius: 0.8, nsample: 64, mlp: [128, 128, 256] }
+#   head_hidden:        [128, 64]
+#   head_activation:    softplus
+#   z_min:              0.0
+#   z_max:              30.0
+#
+# model:
+#   name:               voxel3d_cnn
+#   in_channels:        2            # occupancy + log1p(point_count)
+#   context_size_xy:    6            # set to your data.context window in meters
+#   context_size_z:     30
+#   prediction_size_xy: 2
+#   prediction_size_z:  30
+#   channels:           [32, 64, 128, 128]
+#   dropout:            0.1
+#   head_activation:    softplus
+# # voxel3d_cnn requires data.input: voxel_grid, which the data loaders do not
+# # provide.
+
+# ----- Loss ------------------------------------------------------------------
+loss:
+  kind:      huber                  # mse | huber
+  huber_delta: 0.2
+  # Profile vs total weighting. The per-bin profile loss is averaged over
+  # n_z bins (~25 in the default tall-column setup), so a profile term with
+  # weight 1 is numerically much smaller than the single-scalar total term.
+  # Increasing `weight_profile` pushes the optimizer to fit the canopy *shape*
+  # rather than only its integral, which counteracts range-collapse.
+  weight_profile: 5.0
+  weight_total:   2.0
+  # Long-tail / range-collapse mitigation: compute the elementwise loss in
+  # log1p-space for the corresponding term. With dense canopies reaching
+  # 60+ LAI, an absolute-error loss is dominated by the tail and the cheapest
+  # gradient direction is to predict the per-batch mean. log1p flattens the
+  # cost surface and lets the model commit to extreme predictions.
+  total_log_space:   true           # recommended when GT total LAI spans 0–60+
+  profile_log_space: false          # enable only if profile bins also span more than one order of magnitude
+  # Most upper z-bins are zero because trees rarely exceed ~35 m. Without
+  # masking, the profile loss is dominated by trivial zeros above the canopy.
+  canopy_top_mask:
+    enabled:        true
+    # Bins whose GT is zero and whose index is strictly above the highest
+    # bin with GT > eps in the same sample contribute to the profile loss
+    # with `above_weight`. Bins below or at the canopy top contribute with
+    # weight 1.0. Set `above_weight` to 0 to drop them entirely or leave a
+    # small positive value (e.g. 0.05) to discourage hallucination.
+    eps:            1.0e-6
+    above_weight:   0.05
+
+# ----- Optimization ----------------------------------------------------------
+train:
+  epochs:        40
+  batch_size:    32                 # per rank. Effective batch is batch_size * world_size.
+                                    # Tall-column samples (N=16384 points) are several times
+                                    # heavier than 4k-point samples; reduce it if you run out
+                                    # of memory with vertical_attention head + 3 SA layers.
+  num_workers:   8                  # per rank. Total workers = num_workers * world_size;
+                                    # keep the product within the cpu budget of the machine.
+  pin_memory:    true
+  optimizer:
+    name:    adamw
+    lr:      5.0e-4                 # Scale roughly with sqrt(effective_batch). The default
+                                    # is tuned for an effective batch around 24-48; adjust
+                                    # when changing batch_size or world_size.
+    weight_decay: 1.0e-4
+  scheduler:
+    name:    cosine
+    warmup_epochs: 5                # A longer warmup damps early R² swings.
+    min_lr_factor: 0.01
+  amp:           true               # mixed precision
+  amp_dtype:     bf16               # bf16 (recommended on Ampere+) | fp16
+  grad_clip:     5.0
+  ckpt_every:    1                  # epochs between checkpoints
+  resume:        null               # path to .pt to resume from
+  cudnn_benchmark: true             # enable cuDNN autotune (fixed-shape PointNet++).
+  tf32:          true               # allow TF32 matmul on Ampere+ for additional throughput
+                                    # at no measurable accuracy cost for this regression task.
+  compile:       false              # try torch.compile(model) at startup; falls back
+                                    # silently to eager if compilation is unavailable.
+  ema:                              # exponential-moving-average shadow weights for a
+                                    # smoother validation curve and a more stable best.pt.
+    enabled:     true
+    decay:       0.999
+  # Sampling of the training loader.
+  #   uniform      - each epoch passes over the training samples in random order, without
+  #                  replacement, on one GPU and under DDP (torchrun, a DistributedSampler).
+  #   inverse_freq - single GPU only: draws with replacement and oversamples the rarer
+  #                  total-LAI buckets, weighting each sample by
+  #                  (1 / size of its bucket)^power, normalized to a mean of 1 and
+  #                  clamped to [min_weight, max_weight]. Under DDP the trainer samples
+  #                  uniformly instead, logs a warning and records kind uniform (with this
+  #                  block as `configured`) in the run manifest.
+  # The keys below `kind` are read with kind: inverse_freq only.
+  sampling:
+    kind:        uniform            # uniform | inverse_freq
+    # Bucket edges in total-LAI space (the last edge may be .inf).
+    bins:        [0.0, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0, 20.0, 30.0, .inf]
+    power:       0.5                # 1.0 = full inverse, 0.5 = inverse square root, 0 = equal weights
+    min_weight:  0.2                # lower clamp of the per-sample weight (keeps the largest bucket from starving)
+    max_weight:  20.0               # upper clamp (keeps a few rare samples from dominating the batches)
+    # num_samples_per_epoch: null   # draws per epoch; default = len(train_set)
+
+# ----- Hardware --------------------------------------------------------------
+hardware:
+  devices:       [0]                # GPU id used on the single-GPU code path (the CPU when CUDA is unavailable).
+  # For multi-GPU training launch with torchrun. `devices` and `ddp` here are
+  # ignored in that mode; ranks come from the torchrun environment variables
+  # and each rank binds to cuda:LOCAL_RANK within the visible-device set.
+  # Use CUDA_VISIBLE_DEVICES to select which physical GPUs are exposed (it
+  # must list exactly `nproc_per_node` ids):
+  #   CUDA_VISIBLE_DEVICES=0,1 \
+  #     torchrun --standalone --nproc_per_node=2 \
+  #              -m dl_lidar_lai.cli.train --config configs/train.yaml
+  ddp:           true              # informational only; activation is via torchrun
+  ddp_timeout_minutes: 60          # process-group timeout; raise when Zarr prewarm on cold cache takes >10 min
+  cpu_limit:     40
+  ram_limit_gb:  400
+
+# ----- Evaluation ------------------------------------------------------------
+eval:
+  batch_size:    32                 # eval has no backprop; larger batch costs little VRAM.
+  point_sampling: random            # random | fps  (random is the default; fps = deterministic FPS)
+  out_subdir:    eval               # under runs/<name>/eval (dl-lidar-lai-evaluate --out-dir wins; an existing
+                                    # evaluation is never overwritten without --overwrite)
+  plots:
+    pred_vs_true:    true
+    residuals:       true
+    profile_overlay: true
+    error_vs_npoints: true
+    error_per_stand: true
+    per_stand_calibration: true       # per-stand pred-vs-true scatter with linear fit
+    per_bin_r2_bar:        true       # per-z-bin R² + MAE bar chart
+    mae_per_lai_range:     true       # MAE per total-LAI bucket (range-collapse view)
+    per_lai_range_bins: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0, 18.0, 20.0, 25.0, 30.0, 40.0, 50.0, 60.0, .inf]   # override the default bin edges
+    # bin_height_m: 1.0                                      # override; default = samples.prediction_size_z

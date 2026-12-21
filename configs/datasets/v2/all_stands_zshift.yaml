@@ -1,0 +1,115 @@
+# Subset spec v2/all_stands_zshift (configs/datasets/v2/all_stands_zshift.yaml): the authority.
+# Written by experimental/data_restructure_2026-11-24/tools/m2_convert.py from data/v2_all_stands_zshift (M0 of 2026-11-24T18:18:08+01:00).
+# Lifecycle built: a frozen subset is immutable; a change needs a new name.
+version: v2
+subset: all_stands_zshift
+label: 'all_stands plus one z-shifted copy (and its 5 thinned and 3 rotated copies) of every footprint of the train/val stands
+  >= 25 m; probe: one shifted copy per footprint of the test stands'
+lifecycle: built
+legacy_root: v2_all_stands_zshift
+extends: all_stands
+zshift:
+  min_height_m: 25
+  shift_sets_m:
+    25:
+    - 4
+    - 6
+    - 8
+    - 10
+    - 12
+    - 14
+    - 16
+    - 18
+    - 20
+    30:
+    - 2
+    - 4
+    - 6
+    - 8
+    - 10
+    - 12
+    - 14
+  probe_shifts_m:
+  - 10
+  - 12
+  - 14
+  - 16
+  - 18
+  seed: 1337
+  salt: zshift
+  probe_salt: zshift-probe
+  thin_remove_percent:
+  - 10
+  - 20
+  - 30
+  - 40
+  - 50
+  rotate_angles_deg:
+  - 90
+  - 180
+  - 270
+  variants:
+  - samples_zshift
+  - samples_zshift_thinned
+  - samples_zshift_rotated
+  stands:
+    train:
+    - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage010
+    - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage040
+    - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage070
+    - stand_4trees_beechmaple_dist5m_height25m_dens030_res16_foliage100
+    - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage020
+    - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage060
+    - stand_4trees_deciduous_dist4m_height25m_dens050_res16_foliage100
+    - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage001
+    - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage067
+    val:
+    - stand_2trees_maple_dist5m_height30m_dens050_foliage033
+    - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage034
+  probe_stands:
+  - stand_4trees_beechmaple_dist5m_height22m_dens030_res16_foliage040
+  - stand_4trees_deciduous_dist4m_height10m_dens100_foliage100
+  - stand_4trees_deciduous_dist4m_height15m_dens050_foliage060
+  - stand_5trees_beechmaple_dist5m_height20m_dens020_foliage100
+  - stand_5trees_beechmaple_dist5m_height20m_dens060_foliage100
+  - stand_5trees_beechmaple_dist5m_height30m_dens050_res16_foliage100
+  - stand_5trees_mixed_dist3m_height15m_dens020_foliage067
+  - stand_5trees_mixed_dist3m_height15m_dens020_foliage100
+  - stand_6trees_all_dist5m_height5m_dens050_foliage020
+  - stand_6trees_all_dist5m_height5m_dens050_foliage060
+  - stand_6trees_all_dist5m_height5m_dens100_foliage060
+pack:
+  chunk_samples: 256
+  chunk_points: 1000000
+  codec:
+    name: blosc
+    cname: zstd
+    clevel: 3
+    shuffle: shuffle
+  string_codec:
+    name: zstd
+    level: 0
+  n_z: 25
+  max_height_m: 50
+  prediction_size_z_m: 2
+lists:
+  splits.json:
+    train:
+      n: 69408
+      sha256: 5cafb28c26281742528e0deaf3980fd9488641a39b5fb92b7fa05fa5f5e845df
+    val:
+      n: 14778
+      sha256: 21380f73fbd42db68206b664cd52e8831f3ddb4f862ad266a4fb87ca6b2bf69b
+    test:
+      n: 9990
+      sha256: 73458dda2fb54831476378971c20e952ea557b1884d96b58f73b49e44b6f0380
+  probe_files.json:
+    test:
+      n: 1110
+      sha256: 289fcd0724dd133f14e03040886bd02a1dc9613ef362394ba3dafbd9697ccbe8
+index:
+  order: legacy
+  file: all_stands_zshift.index_order.txt.gz
+  n: 7573
+  sha256: 9afe70e20466879c34b8445451ca0185a24a961d3eac55823645fd05fc1d891c
+note: trained exp22.
