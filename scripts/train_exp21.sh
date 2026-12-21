@@ -173,7 +173,9 @@ for a in "$@"; do
   esac
 done
 
-DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/dl_lidar_lai/bin/python}"  # the conda env dl_lidar_lai
+DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/ml_lidar_lai/bin/python}"  # the conda env ml_lidar_lai
+
+[[ -x "$DEFAULT_PY" ]] || DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/dl_lidar_lai/bin/python}"  # or one named dl_lidar_lai
 if [[ -z "${PY:-}" ]]; then
   if [[ -n "$DEFAULT_PY" && -x "$DEFAULT_PY" ]]; then PY="$DEFAULT_PY"; else PY="$(command -v python || true)"; fi
 fi
@@ -549,7 +551,7 @@ report() {
 
 # ---- interpreter, registry facts --------------------------------------------------
 [[ -n "$PY" ]] && "$PY" -c "import dl_lidar_lai, torch" >/dev/null 2>&1 \
-  || fatal "'${PY:-python}' cannot import dl_lidar_lai and torch; set PY=... or conda activate dl_lidar_lai"
+  || fatal "'${PY:-python}' cannot import dl_lidar_lai and torch; set PY=... or conda activate ml_lidar_lai"
 read -r ECO_SUBDIR DEC0 CON0 SMOKE_DATE < <("$PY" - <<'EOF'
 import sys
 sys.path.insert(0, "scripts")

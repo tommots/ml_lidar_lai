@@ -148,7 +148,7 @@ a complete profile run (`done.json`) is not listed. The model series are describ
 
 ## 2. Quick start
 
-The viewer runs with the project's conda environment `dl_lidar_lai` (installation: repository
+The viewer runs with the project's conda environment `ml_lidar_lai` (installation: repository
 `README.md` §2), from this folder:
 
 ```bash

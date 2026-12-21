@@ -118,7 +118,9 @@ if (( SMOKE )); then
   export DL_LIDAR_LAI_SMOKE=1 DL_LIDAR_LAI_SPECS_ROOT="$SMOKE_SPECS_ROOT"
 fi
 
-DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/dl_lidar_lai/bin/python}"  # the conda env dl_lidar_lai
+DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/ml_lidar_lai/bin/python}"  # the conda env ml_lidar_lai
+
+[[ -x "$DEFAULT_PY" ]] || DEFAULT_PY="${CONDA_EXE:+${CONDA_EXE%/bin/conda}/envs/dl_lidar_lai/bin/python}"  # or one named dl_lidar_lai
 if [[ -z "${PY:-}" ]]; then
   if [[ -n "$DEFAULT_PY" && -x "$DEFAULT_PY" ]]; then PY="$DEFAULT_PY"; else PY="$(command -v python || true)"; fi
 fi
@@ -133,7 +135,7 @@ say() {
 hr()  { printf '%s\n' "-------------------------------------------------------------------------------"; }
 
 if [[ -z "$PY" ]] || ! "$PY" -c "import dl_lidar_lai" >/dev/null 2>&1; then
-  say "FATAL: '${PY:-python}' cannot import dl_lidar_lai; run 'conda activate dl_lidar_lai' or set PY=..."
+  say "FATAL: '${PY:-python}' cannot import dl_lidar_lai; run 'conda activate ml_lidar_lai' or set PY=..."
   exit 1
 fi
 

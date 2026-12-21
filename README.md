@@ -1,4 +1,4 @@
-# dl_lidar_lai
+# ml_lidar_lai
 
 Estimation of the Leaf Area Index (LAI) of forest stands from UAV LiDAR (DJI Matrice 300 with a DJI Zenmuse L2),
 with models trained on synthetic data.
@@ -14,9 +14,10 @@ For every 2 m x 2 m prediction footprint a model returns
 - the **total LAI**: the sum of the profile.
 
 Field measurements give no leaf area per height bin, so the training data are synthetic. Procedurally grown tree
-meshes (The Grove, exported by the growpy wrapper) are scanned with the HELIOS++ virtual laser scanner in the flight
-and sensor configuration of the real acquisitions, and the leaf area of the meshes gives an exact label for every
-height bin. The repository compares three families of methods on the same data:
+meshes (The Grove, exported by the [growpy](https://github.com/XRFutureForests/growpy) wrapper) are scanned with the
+HELIOS++ virtual laser scanner in the flight and sensor configuration of the real acquisitions, and the leaf area of
+the meshes gives an exact label for every height bin. The repository compares three families of methods on the same
+data:
 
 - regression on a hand-crafted feature vector of the point cloud (Random Forest, Feature-MLP);
 - deep encoders of the raw point cloud (PointNet, PointNet++, KPConv) and fusions of PointNet++ with the hand-crafted
@@ -31,7 +32,7 @@ positions on repeated flight dates.
 ```text
 dl_lidar_lai/
 ├── pyproject.toml          package metadata and console scripts
-├── environment.yml         conda environment dl_lidar_lai
+├── environment.yml         conda environment ml_lidar_lai
 ├── configs/
 │   ├── data.yaml           synthetic data: data version, stand selection, file names
 │   ├── preprocess.yaml     ground filter and 1 m voxelization
@@ -78,9 +79,11 @@ are recorded in the version specification `configs/datasets/<version>.yaml` (doc
 
 ```bash
 conda env create -f environment.yml
-conda activate dl_lidar_lai
+conda activate ml_lidar_lai
 pip install -e .
 ```
+
+The Python package and its command-line tools are named `dl_lidar_lai` and `dl-lidar-lai-*`.
 
 The environment provides Python 3.11, PyTorch with CUDA 12.1 and the scientific Python stack (NumPy, SciPy, pandas,
 scikit-learn, Zarr, laspy with LAZ support, trimesh, pyproj, Matplotlib). The point operations (farthest-point
@@ -152,7 +155,7 @@ sample copies, the training stores and the ECOSENSE samples are left out and reg
    (docs/DATA.md §6). On Linux x86-64 the pinned environment reproduces the files byte for byte (docs/DATA.md §3.5):
    ```bash
    conda create --name dl_lidar_lai --file configs/env/dl_lidar_lai.linux-64.explicit.txt
-   conda activate dl_lidar_lai
+   conda activate ml_lidar_lai
    pip install -r <(grep -v '^dl-lidar-lai==' configs/env/dl_lidar_lai.pip.txt)
    pip install -e .
    ```

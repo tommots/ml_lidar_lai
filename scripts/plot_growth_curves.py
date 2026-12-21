@@ -40,7 +40,7 @@ Outputs (``--outdir``, default runs/summary/growth_curves)
 
 Usage
 -----
-    python scripts/plot_growth_curves.py --stage simulate     (conda env dl_lidar_lai; starts the growpy env itself)
+    python scripts/plot_growth_curves.py --stage simulate     (conda env ml_lidar_lai; starts the growpy env itself)
     python scripts/plot_growth_curves.py                      (plot stage, the default)
 """
 from __future__ import annotations

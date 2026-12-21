@@ -1,4 +1,4 @@
-name: dl_lidar_lai
+name: ml_lidar_lai
 channels:
   - pytorch
   - nvidia

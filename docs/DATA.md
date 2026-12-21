@@ -234,7 +234,7 @@ pins their sha256. To rebuild that environment:
 
 ```bash
 conda create --name dl_lidar_lai --file configs/env/dl_lidar_lai.linux-64.explicit.txt
-conda activate dl_lidar_lai
+conda activate ml_lidar_lai
 pip install -r <(grep -v '^dl-lidar-lai==' configs/env/dl_lidar_lai.pip.txt)
 pip install -e .
 ```
