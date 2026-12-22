@@ -4,8 +4,8 @@ Estimation of the Leaf Area Index (LAI) of forest stands from UAV LiDAR (DJI Mat
 with models trained on synthetic data.
 
 The code accompanies the study "Synthetic-to-real machine learning enables retrieval of forest leaf area index from
-UAV LiDAR". Its data, trained models and results are published on FreiData:
-[doi:10.60493/14ecd-63209](https://doi.org/10.60493/14ecd-63209) (§4).
+UAV LiDAR" ([arXiv:2612.35271](https://arxiv.org/abs/2612.35271)). Its data, trained models and results are published
+on FreiData: [doi:10.60493/14ecd-63209](https://doi.org/10.60493/14ecd-63209) (§4).
 
 For every 2 m x 2 m prediction footprint a model returns
 
